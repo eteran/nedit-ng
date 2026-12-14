@@ -1,6 +1,7 @@
 
 #include "ElidedLabel.h"
 #include "Font.h"
+#include "Shortcuts.h"
 
 #include <QApplication>
 #include <QClipboard>
@@ -200,7 +201,7 @@ void ElidedLabel::contextMenuEvent(QContextMenuEvent *ev) {
  * @param event The key event that triggered this function.
  */
 void ElidedLabel::keyPressEvent(QKeyEvent *event) {
-	if (event == QKeySequence::Copy) {
+	if (Shortcuts::Matches(QStringLiteral("elided_label"), QStringLiteral("copy"), event)) {
 		// Expand "..." when selecting with the mouse
 		QString txt = selectedText();
 		const QChar ellipsisChar(0x2026); // from qtextengine.cpp

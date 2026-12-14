@@ -1,5 +1,6 @@
 
 #include "DialogExecuteCommand.h"
+#include "Shortcuts.h"
 
 #include <QKeyEvent>
 
@@ -12,6 +13,7 @@
 DialogExecuteCommand::DialogExecuteCommand(QWidget *parent, Qt::WindowFlags f)
 	: Dialog(parent, f) {
 	ui.setupUi(this);
+	ui.textCommand->installEventFilter(this);
 
 	Dialog::shrinkToFit(this);
 
@@ -28,30 +30,31 @@ DialogExecuteCommand::DialogExecuteCommand(QWidget *parent, Qt::WindowFlags f)
  *
  * @param event The key event that was pressed.
  */
-void DialogExecuteCommand::keyPressEvent(QKeyEvent *event) {
-	if (ui.textCommand->hasFocus()) {
+bool DialogExecuteCommand::eventFilter(QObject *object, QEvent *ev) {
+	if (object == ui.textCommand && ev->type() == QEvent::KeyPress) {
+		auto event = static_cast<QKeyEvent *>(ev);
 		int index = historyIndex_;
 
-		// only process up and down arrow keys
-		if (event->key() != Qt::Key_Up && event->key() != Qt::Key_Down) {
-			QDialog::keyPressEvent(event);
-			return;
+		const bool previous = Shortcuts::Matches(QStringLiteral("execute_dialog"), QStringLiteral("previous_history"), event);
+		const bool next = Shortcuts::Matches(QStringLiteral("execute_dialog"), QStringLiteral("next_history"), event);
+		if (!previous && !next) {
+			return false;
 		}
 
-		// increment or decrement the index depending on which arrow was pressed
-		index += (event->key() == Qt::Key_Up) ? 1 : -1;
+		index += previous ? 1 : -1;
 
 		// if the index is out of range, beep and return
 		if (index < 0 || index >= history_.size()) {
 			QApplication::beep();
-			return;
+			return true;
 		}
 
 		ui.textCommand->setText(history_[index]);
 		historyIndex_ = index;
+		return true;
 	}
 
-	QDialog::keyPressEvent(event);
+	return Dialog::eventFilter(object, ev);
 }
 
 /**

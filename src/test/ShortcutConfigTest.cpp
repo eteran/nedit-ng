@@ -107,5 +107,16 @@ int main(int argc, char **argv) {
 	ok &= Check(Write(path, ""), "write empty file");
 	ok &= Check(config.load(path, &error), "empty file retains defaults");
 	ok &= Check(config.bindings(main, find, inverse) == QList<QKeySequence>{Sequence("Ctrl+Shift+F")}, "empty file resets overrides");
+	const QString user = QStringLiteral("user_menu");
+	QVector<ShortcutConfig::Definition> external = {
+		{user, QStringLiteral("shell_0"), normal, {Sequence("F7")}, 1, 1, false}
+	};
+	ok &= Check(config.replaceExternal(external, &error), "install user menu shortcut");
+	external[0].defaults = {Sequence("Ctrl+F")};
+	ok &= Check(!config.replaceExternal(external, &error) && !error.isEmpty(), "reject conflicting user menu edit");
+	ok &= Check(config.bindings(user, QStringLiteral("shell_0")) == QList<QKeySequence>{Sequence("F7")}, "rejected edit keeps previous menu shortcut");
+	external[0].defaults = {Sequence("F8")};
+	ok &= Check(config.replaceExternal(external, &error), "accept nonconflicting user menu edit");
+	ok &= Check(config.bindings(user, QStringLiteral("shell_0")) == QList<QKeySequence>{Sequence("F8")}, "apply user menu edit");
 	return ok ? 0 : 1;
 }

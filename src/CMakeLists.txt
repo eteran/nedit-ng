@@ -185,6 +185,8 @@ set(PROJECT_SOURCES
 	Search.h
 	ShortcutConfig.cpp
 	ShortcutConfig.h
+	Shortcuts.cpp
+	Shortcuts.h
 	Shift.cpp
 	Shift.h
 	ShiftDirection.h
@@ -293,6 +295,25 @@ add_executable(shortcut-config-test
 target_link_libraries(shortcut-config-test PRIVATE Qt${QT_VERSION_MAJOR}::Widgets yaml-cpp)
 add_test(NAME shortcut-config COMMAND shortcut-config-test)
 set_tests_properties(shortcut-config PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+find_package(Qt${QT_VERSION_MAJOR} QUIET COMPONENTS Test)
+if(TARGET Qt${QT_VERSION_MAJOR}::Test)
+	add_executable(shortcut-integration-test
+		test/ShortcutIntegrationTest.cpp
+		"$<FILTER:$<TARGET_OBJECTS:nedit-ng>,EXCLUDE,[/\\\\]nedit\\.cpp\\.(o|obj)$>"
+	)
+	target_include_directories(shortcut-integration-test PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/nedit-ng_autogen/include")
+	target_link_libraries(shortcut-integration-test PRIVATE
+		Util Regex Settings Interpreter GSL yaml-cpp
+		Qt${QT_VERSION_MAJOR}::Widgets Qt${QT_VERSION_MAJOR}::Network
+		Qt${QT_VERSION_MAJOR}::Xml Qt${QT_VERSION_MAJOR}::PrintSupport Qt${QT_VERSION_MAJOR}::Test
+	)
+	foreach(scenario default remap conflict menus)
+		add_test(NAME shortcut-integration-${scenario} COMMAND shortcut-integration-test ${scenario})
+		set_tests_properties(shortcut-integration-${scenario} PROPERTIES
+			ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 20)
+	endforeach()
+endif()
 
 # Qt for iOS sets MACOSX_BUNDLE_GUI_IDENTIFIER automatically since Qt 6.1.
 # If you are developing for iOS or macOS you should consider setting an

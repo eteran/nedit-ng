@@ -6,6 +6,7 @@
 #include "MenuItem.h"
 #include "MenuItemModel.h"
 #include "Preferences.h"
+#include "Shortcuts.h"
 #include "UserCommands.h"
 
 #include <QMessageBox>
@@ -337,6 +338,11 @@ bool DialogShellMenu::applyDialogChanges() {
 		newItems.push_back({*item, nullptr});
 	}
 
+	QString shortcutError;
+	if (!Shortcuts::UpdateUserMenus(newItems, MacroMenuData, BGMenuData, &shortcutError)) {
+		QMessageBox::warning(this, tr("Shortcut Conflict"), shortcutError);
+		return false;
+	}
 	ShellMenuData = std::move(newItems);
 
 	ParseMenuItemList(ShellMenuData);

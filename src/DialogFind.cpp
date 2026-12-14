@@ -5,6 +5,7 @@
 #include "Preferences.h"
 #include "Regex.h"
 #include "Search.h"
+#include "Shortcuts.h"
 #include "Util/regex.h"
 
 #include <QClipboard>
@@ -21,6 +22,8 @@
 DialogFind::DialogFind(MainWindow *window, DocumentWidget *document, Qt::WindowFlags f)
 	: Dialog(window, f), window_(window), document_(document) {
 	ui.setupUi(this);
+	Shortcuts::ApplyButton(ui.buttonFind, QStringLiteral("find_dialog"), QStringLiteral("find"));
+	Shortcuts::ApplyButton(ui.buttonCancel, QStringLiteral("find_dialog"), QStringLiteral("cancel"));
 	connectSlots();
 
 	ui.textFind->installEventFilter(this);
@@ -62,13 +65,13 @@ bool DialogFind::eventFilter(QObject *obj, QEvent *ev) {
 		auto event = static_cast<QKeyEvent *>(ev);
 		int index  = window_->fHistIndex_;
 
-		// only process up and down arrow keys
-		if (event->key() != Qt::Key_Up && event->key() != Qt::Key_Down) {
+		const bool previous = Shortcuts::Matches(QStringLiteral("find_dialog"), QStringLiteral("previous_history"), event);
+		const bool next = Shortcuts::Matches(QStringLiteral("find_dialog"), QStringLiteral("next_history"), event);
+		if (!previous && !next) {
 			return false;
 		}
 
-		// increment or decrement the index depending on which arrow was pressed
-		index += (event->key() == Qt::Key_Up) ? 1 : -1;
+		index += previous ? 1 : -1;
 
 		// if the index is out of range, beep and return
 		if (index != 0 && Search::HistoryIndex(index) == -1) {

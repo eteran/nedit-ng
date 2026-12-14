@@ -74,7 +74,7 @@ QList<QKeySequence> ShortcutConfig::bindings(const QString &context, const QStri
 	return it.value().bindings;
 }
 
-QString ShortcutConfig::conflict(const QMap<QString, Entry> &entries) const {
+QString ShortcutConfig::conflict(const QMap<QString, Entry> &entries, const QMap<QString, Entry> &baseline) const {
 	for (auto first = entries.cbegin(); first != entries.cend(); ++first) {
 		auto second = first;
 		for (++second; second != entries.cend(); ++second) {
@@ -87,8 +87,10 @@ QString ShortcutConfig::conflict(const QMap<QString, Entry> &entries) const {
 						continue;
 					}
 
-					// Preserve only overlaps that existed between these exact default sequences.
-					if (first->definition.defaults.contains(a) && second->definition.defaults.contains(b)) {
+					const auto oldFirst = baseline.constFind(first.key());
+					const auto oldSecond = baseline.constFind(second.key());
+					if (oldFirst != baseline.cend() && oldSecond != baseline.cend() &&
+						oldFirst->bindings.contains(a) && oldSecond->bindings.contains(b)) {
 						continue;
 					}
 					return QStringLiteral("%1 (%2) conflicts with %3 (%4)")
@@ -109,6 +111,7 @@ bool ShortcutConfig::load(const QString &filename, QString *error) {
 	for (auto it = candidate.begin(); it != candidate.end(); ++it) {
 		it->bindings = it->definition.defaults;
 	}
+	const QMap<QString, Entry> baseline = candidate;
 
 	const QFileInfo info(filename);
 	if (!info.exists() && !info.isSymLink()) {
@@ -181,6 +184,10 @@ bool ShortcutConfig::load(const QString &filename, QString *error) {
 						*error = QStringLiteral("Unknown shortcut: %1").arg(key);
 						return false;
 					}
+					if (!it->definition.configurable) {
+						*error = QStringLiteral("%1: this shortcut is configured elsewhere").arg(key);
+						return false;
+					}
 					if (variants.contains(key)) {
 						*error = QStringLiteral("Duplicate shortcut: %1").arg(key);
 						return false;
@@ -237,7 +244,31 @@ bool ShortcutConfig::load(const QString &filename, QString *error) {
 		return false;
 	}
 
-	*error = conflict(candidate);
+	*error = conflict(candidate, baseline);
+	if (!error->isEmpty()) {
+		return false;
+	}
+	entries_ = candidate;
+	return true;
+}
+
+bool ShortcutConfig::replaceExternal(const QVector<Definition> &definitions, QString *error) {
+	Q_ASSERT(error);
+	QMap<QString, Entry> candidate = entries_;
+	for (auto it = candidate.begin(); it != candidate.end();) {
+		if (!it->definition.configurable) {
+			it = candidate.erase(it);
+		} else {
+			++it;
+		}
+	}
+	for (const Definition &definition : definitions) {
+		Q_ASSERT(!definition.configurable);
+		const QString key = Key(definition.context, definition.command, definition.variant);
+		Q_ASSERT(!candidate.contains(key));
+		candidate.insert(key, {definition, definition.defaults});
+	}
+	*error = conflict(candidate, entries_);
 	if (!error->isEmpty()) {
 		return false;
 	}

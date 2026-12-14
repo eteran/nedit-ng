@@ -10,6 +10,7 @@
 #include "LineNumberArea.h"
 #include "Preferences.h"
 #include "RangesetTable.h"
+#include "Shortcuts.h"
 #include "SmartIndentEvent.h"
 #include "TextAreaMimeData.h"
 #include "TextBuffer.h"
@@ -18,6 +19,7 @@
 #include "Util/algorithm.h"
 #include "X11Colors.h"
 
+#include <QAction>
 #include <QApplication>
 #include <QClipboard>
 #include <QCoreApplication>
@@ -35,6 +37,7 @@
 #include <QResizeEvent>
 #include <QScreen>
 #include <QScrollBar>
+#include <QSet>
 #include <QShortcut>
 #include <QTimer>
 #include <QtDebug>
@@ -494,6 +497,82 @@ const std::vector<InputHandler> &InputHandlers() {
 	return handlers;
 }
 
+QString InputCommand(const InputHandler &input) {
+	using Handler = InputHandler::handler_type;
+	struct Name {
+		Handler handler;
+		const char *name;
+	};
+	static const Name names[] = {
+		{&TextArea::zoomInAP, "zoom_in"},
+		{&TextArea::zoomOutAP, "zoom_out"},
+		{&TextArea::previousDocumentAP, "previous_document"},
+		{&TextArea::nextDocumentAP, "next_document"},
+		{&TextArea::previousPageAP, "previous_page"},
+		{&TextArea::nextPageAP, "next_page"},
+		{&TextArea::pageLeftAP, "page_left"},
+		{&TextArea::pageRightAP, "page_right"},
+		{&TextArea::processShiftUpAP, "process_shift_up"},
+		{&TextArea::processShiftDownAP, "process_shift_down"},
+		{&TextArea::backwardParagraphAP, "backward_paragraph"},
+		{&TextArea::forwardParagraphAP, "forward_paragraph"},
+		{&TextArea::backwardWordAP, "backward_word"},
+		{&TextArea::forwardWordAP, "forward_word"},
+		{&TextArea::keySelectAP, "key_select"},
+		{&TextArea::endOfLine, "end_of_line"},
+		{&TextArea::endOfFileAP, "end_of_file"},
+		{&TextArea::beginningOfLine, "beginning_of_line"},
+		{&TextArea::beginningOfFileAP, "beginning_of_file"},
+		{&TextArea::copyPrimaryAP, "copy_primary"},
+		{&TextArea::cutPrimaryAP, "cut_primary"},
+		{&TextArea::deleteToEndOfLineAP, "delete_to_end_of_line"},
+		{&TextArea::deleteToStartOfLineAP, "delete_to_start_of_line"},
+		{&TextArea::selectAllAP, "select_all"},
+		{&TextArea::deselectAllAP, "deselect_all"},
+		{&TextArea::processTabAP, "process_tab"},
+		{&TextArea::forwardCharacter, "forward_character"},
+		{&TextArea::backwardCharacter, "backward_character"},
+		{&TextArea::processUp, "process_up"},
+		{&TextArea::processDown, "process_down"},
+		{&TextArea::newline, "newline"},
+		{&TextArea::deletePreviousCharacter, "delete_previous_character"},
+		{&TextArea::deletePreviousWord, "delete_previous_word"},
+		{&TextArea::processCancel, "process_cancel"},
+		{&TextArea::newlineAndIndentAP, "newline_and_indent"},
+		{&TextArea::newlineNoIndentAP, "newline_no_indent"},
+		{&TextArea::deleteNextCharacter, "delete_next_character"},
+		{&TextArea::toggleOverstrike, "toggle_overstrike"},
+		{&TextArea::cutClipboard, "cut_clipboard"},
+		{&TextArea::copyClipboard, "copy_clipboard"},
+		{&TextArea::pasteClipboard, "paste_clipboard"},
+	};
+	const auto it = std::find_if(std::begin(names), std::end(names), [&input](const Name &name) {
+		return name.handler == input.handler;
+	});
+	if (it == std::end(names)) {
+		qFatal("NEdit: unnamed TextArea shortcut handler");
+	}
+	QString name = QString::fromLatin1(it->name);
+	if (input.flags & TextArea::LeftFlag) {
+		name += QStringLiteral("_left");
+	}
+	if (input.flags & TextArea::RightFlag) {
+		name += QStringLiteral("_right");
+	}
+	if (input.flags & TextArea::ExtendFlag) {
+		name += QStringLiteral("_extend");
+	}
+	if (input.flags & TextArea::RectFlag) {
+		name += QStringLiteral("_rect");
+	}
+	return name;
+}
+
+std::vector<InputHandler> &ActiveInputHandlers() {
+	static std::vector<InputHandler> handlers = InputHandlers();
+	return handlers;
+}
+
 /**
  * @brief Convert a key event into a key sequence. The keypad modifier is ignored
  * (macOS reports it for arrow keys), as it is not part of a `QKeySequence`.
@@ -510,6 +589,35 @@ QKeySequence KeySequenceFromEvent(const QKeyEvent *e) {
 #endif
 }
 
+}
+
+QVector<ShortcutConfig::Definition> Shortcuts::TextAreaDefinitions() {
+	QMap<QString, QList<QKeySequence>> defaults;
+	for (const InputHandler &handler : InputHandlers()) {
+		defaults[InputCommand(handler)].append(handler.sequence);
+	}
+	QVector<ShortcutConfig::Definition> definitions;
+	for (auto it = defaults.cbegin(); it != defaults.cend(); ++it) {
+		definitions.append({QStringLiteral("text_area"), it.key(), QStringLiteral("normal"), it.value(), 1, 1});
+	}
+	return definitions;
+}
+
+void Shortcuts::ApplyTextAreaBindings(const ShortcutConfig &config) {
+	std::vector<InputHandler> handlers;
+	QSet<QString> seen;
+	for (const InputHandler &handler : InputHandlers()) {
+		const QString command = InputCommand(handler);
+		if (seen.contains(command)) {
+			continue;
+		}
+		seen.insert(command);
+		const QList<QKeySequence> sequences = config.bindings(QStringLiteral("text_area"), command);
+		for (const QKeySequence &sequence : sequences) {
+			handlers.push_back({sequence, handler.handler, handler.flags});
+		}
+	}
+	ActiveInputHandlers() = std::move(handlers);
 }
 
 /**
@@ -1163,7 +1271,7 @@ void TextArea::keyPressEvent(QKeyEvent *event) {
 		return;
 	}
 
-	const std::vector<InputHandler> &handlers = InputHandlers();
+	const std::vector<InputHandler> &handlers = ActiveInputHandlers();
 	const QKeySequence sequence               = KeySequenceFromEvent(event);
 
 	auto it = std::find_if(handlers.begin(), handlers.end(), [&sequence](const InputHandler &handler) {
@@ -1179,37 +1287,19 @@ void TextArea::keyPressEvent(QKeyEvent *event) {
 		return;
 	}
 
-	// NOTE(eteran): these were added because Qt handles disabled shortcuts differently from Motif
-	// In Motif, they are apparently still caught, but just do nothing, in Qt, it acts like
-	// they don't exist, so they get sent to widgets lower in the chain (such as this one)
-	// resulting in the surprising ability to type in some funny characters
-
-	// The following characters work with ALT in nedit : vjouyq1234567890
-	// The following characters work with CTRL in nedit: b34578
-	if (event->modifiers() == Qt::ControlModifier) {
-		switch (event->key()) {
-		case Qt::Key_W:
-		case Qt::Key_Z:
-		case Qt::Key_C:
-		case Qt::Key_B:
-		case Qt::Key_X:
-		case Qt::Key_D:
-		case Qt::Key_R:
-		case Qt::Key_Apostrophe:
-		case Qt::Key_Period:
-			QApplication::beep();
-			return;
+	// Qt passes disabled action shortcuts to the focused widget.
+	if (Shortcuts::IsActionShortcut(sequence)) {
+		for (const QAction *action : window()->findChildren<QAction *>()) {
+			if (!action->isEnabled() && action->shortcuts().contains(sequence)) {
+				QApplication::beep();
+				return;
+			}
 		}
 	}
-
-	// See above note...
-	if (event->modifiers() == (Qt::ShiftModifier | Qt::ControlModifier)) {
-		switch (event->key()) {
-		case Qt::Key_Z:
-		case Qt::Key_X:
-			QApplication::beep();
-			return;
-		}
+	if ((event->modifiers() == Qt::ControlModifier && event->key() == Qt::Key_B) ||
+		(event->modifiers() == (Qt::ShiftModifier | Qt::ControlModifier) && event->key() == Qt::Key_X)) {
+		QApplication::beep();
+		return;
 	}
 	// if the user prefers, we can hide the pointer during typing
 	if (hidePointer_) {

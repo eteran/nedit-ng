@@ -1,5 +1,6 @@
 
 #include "DialogReplace.h"
+#include "Shortcuts.h"
 #include "DialogMultiReplace.h"
 #include "DocumentWidget.h"
 #include "MainWindow.h"
@@ -93,6 +94,8 @@ std::vector<DocumentWidget *> CollectWritableWindows() {
 DialogReplace::DialogReplace(MainWindow *window, DocumentWidget *document, Qt::WindowFlags f)
 	: Dialog(window, f), window_(window), document_(document) {
 	ui.setupUi(this);
+	Shortcuts::ApplyButton(ui.buttonReplace, QStringLiteral("replace_dialog"), QStringLiteral("replace"));
+	Shortcuts::ApplyButton(ui.buttonCancel, QStringLiteral("replace_dialog"), QStringLiteral("cancel"));
 	connectSlots();
 
 	ui.textFind->installEventFilter(this);
@@ -140,13 +143,13 @@ bool DialogReplace::eventFilter(QObject *obj, QEvent *ev) {
 		auto event = static_cast<QKeyEvent *>(ev);
 		int index  = window_->rHistIndex_;
 
-		// only process up and down arrow keys
-		if (event->key() != Qt::Key_Up && event->key() != Qt::Key_Down) {
+		const bool previous = Shortcuts::Matches(QStringLiteral("replace_dialog"), QStringLiteral("previous_history"), event);
+		const bool next = Shortcuts::Matches(QStringLiteral("replace_dialog"), QStringLiteral("next_history"), event);
+		if (!previous && !next) {
 			return false;
 		}
 
-		// increment or decrement the index depending on which arrow was pressed
-		index += (event->key() == Qt::Key_Up) ? 1 : -1;
+		index += previous ? 1 : -1;
 
 		// if the index is out of range, beep and return
 		if (index != 0 && Search::HistoryIndex(index) == -1) {
@@ -189,13 +192,13 @@ bool DialogReplace::eventFilter(QObject *obj, QEvent *ev) {
 		auto event = static_cast<QKeyEvent *>(ev);
 		int index  = window_->rHistIndex_;
 
-		// only process up and down arrow keys
-		if (event->key() != Qt::Key_Up && event->key() != Qt::Key_Down) {
+		const bool previous = Shortcuts::Matches(QStringLiteral("replace_dialog"), QStringLiteral("previous_history"), event);
+		const bool next = Shortcuts::Matches(QStringLiteral("replace_dialog"), QStringLiteral("next_history"), event);
+		if (!previous && !next) {
 			return false;
 		}
 
-		// increment or decrement the index depending on which arrow was pressed
-		index += (event->key() == Qt::Key_Up) ? 1 : -1;
+		index += previous ? 1 : -1;
 
 		// if the index is out of range, beep and return
 		if (index != 0 && Search::HistoryIndex(index) == -1) {

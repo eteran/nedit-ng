@@ -494,6 +494,9 @@
    <addaction name="menu_Help"/>
   </widget>
   <action name="action_New">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">new</string>
+   </property>
    <property name="icon">
     <iconset theme="tab-new">
      <normaloff>.</normaloff>.</iconset>
@@ -506,6 +509,9 @@
    </property>
   </action>
   <action name="action_New_Window">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">new_window</string>
+   </property>
    <property name="icon">
     <iconset theme="document-new">
      <normaloff>.</normaloff>.</iconset>
@@ -518,6 +524,9 @@
    </property>
   </action>
   <action name="action_Open">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">open</string>
+   </property>
    <property name="icon">
     <iconset theme="document-open">
      <normaloff>.</normaloff>.</iconset>
@@ -530,6 +539,9 @@
    </property>
   </action>
   <action name="action_Open_Selected">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">open_selected</string>
+   </property>
    <property name="text">
     <string>Open Selecte&amp;d</string>
    </property>
@@ -538,6 +550,9 @@
    </property>
   </action>
   <action name="action_Open_Previous">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">open_previous</string>
+   </property>
    <property name="icon">
     <iconset theme="document-open-recent">
      <normaloff>.</normaloff>.</iconset>
@@ -547,6 +562,9 @@
    </property>
   </action>
   <action name="action_Close">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">close</string>
+   </property>
    <property name="enabled">
     <bool>false</bool>
    </property>
@@ -562,6 +580,9 @@
    </property>
   </action>
   <action name="action_Save">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">save</string>
+   </property>
    <property name="icon">
     <iconset theme="document-save">
      <normaloff>.</normaloff>.</iconset>
@@ -574,6 +595,9 @@
    </property>
   </action>
   <action name="action_Save_As">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">save_as</string>
+   </property>
    <property name="icon">
     <iconset theme="document-save-as">
      <normaloff>.</normaloff>.</iconset>
@@ -583,6 +607,9 @@
    </property>
   </action>
   <action name="action_Revert_to_Saved">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">revert_to_saved</string>
+   </property>
    <property name="icon">
     <iconset theme="document-revert">
      <normaloff>.</normaloff>.</iconset>
@@ -592,6 +619,9 @@
    </property>
   </action>
   <action name="action_Include_File">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">include_file</string>
+   </property>
    <property name="text">
     <string>&amp;Include File...</string>
    </property>
@@ -600,16 +630,25 @@
    </property>
   </action>
   <action name="action_Load_Macro_File">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">load_macro_file</string>
+   </property>
    <property name="text">
     <string>Load &amp;Macro File...</string>
    </property>
   </action>
   <action name="action_Load_Tags_File">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">load_tags_file</string>
+   </property>
    <property name="text">
     <string>Load Ta&amp;gs File...</string>
    </property>
   </action>
   <action name="action_Unload_Tags_File">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">unload_tags_file</string>
+   </property>
    <property name="enabled">
     <bool>false</bool>
    </property>
@@ -618,11 +657,17 @@
    </property>
   </action>
   <action name="action_Load_Calltips_File">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">load_calltips_file</string>
+   </property>
    <property name="text">
     <string>Load Calltips &amp;File...</string>
    </property>
   </action>
   <action name="action_Unload_Calltips_File">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">unload_calltips_file</string>
+   </property>
    <property name="enabled">
     <bool>false</bool>
    </property>
@@ -631,6 +676,9 @@
    </property>
   </action>
   <action name="action_Print">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">print</string>
+   </property>
    <property name="icon">
     <iconset theme="document-print">
      <normaloff>.</normaloff>.</iconset>
@@ -643,6 +691,9 @@
    </property>
   </action>
   <action name="action_Print_Selection">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">print_selection</string>
+   </property>
    <property name="enabled">
     <bool>false</bool>
    </property>
@@ -651,6 +702,9 @@
    </property>
   </action>
   <action name="action_Exit">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">exit</string>
+   </property>
    <property name="icon">
     <iconset theme="application-exit">
      <normaloff>.</normaloff>.</iconset>
@@ -663,6 +717,9 @@
    </property>
   </action>
   <action name="action_Undo">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">undo</string>
+   </property>
    <property name="enabled">
     <bool>false</bool>
    </property>
@@ -678,6 +735,9 @@
    </property>
   </action>
   <action name="action_Redo">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">redo</string>
+   </property>
    <property name="enabled">
     <bool>false</bool>
    </property>
@@ -693,6 +753,9 @@
    </property>
   </action>
   <action name="action_Cut">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">cut</string>
+   </property>
    <property name="icon">
     <iconset theme="edit-cut">
      <normaloff>.</normaloff>.</iconset>
@@ -705,6 +768,9 @@
    </property>
   </action>
   <action name="action_Copy">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">copy</string>
+   </property>
    <property name="icon">
     <iconset theme="edit-copy">
      <normaloff>.</normaloff>.</iconset>
@@ -717,6 +783,9 @@
    </property>
   </action>
   <action name="action_Paste">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">paste</string>
+   </property>
    <property name="icon">
     <iconset theme="edit-paste">
      <normaloff>.</normaloff>.</iconset>
@@ -729,6 +798,9 @@
    </property>
   </action>
   <action name="action_Paste_Column">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">paste_column</string>
+   </property>
    <property name="text">
     <string>Pa&amp;ste Column</string>
    </property>
@@ -737,6 +809,9 @@
    </property>
   </action>
   <action name="action_Delete">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">delete</string>
+   </property>
    <property name="enabled">
     <bool>false</bool>
    </property>
@@ -752,6 +827,9 @@
    </property>
   </action>
   <action name="action_Select_All">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">select_all</string>
+   </property>
    <property name="icon">
     <iconset theme="edit-select-all">
      <normaloff>.</normaloff>.</iconset>
@@ -764,6 +842,9 @@
    </property>
   </action>
   <action name="action_Shift_Left">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">shift_left</string>
+   </property>
    <property name="icon">
     <iconset theme="format-indent-less">
      <normaloff>.</normaloff>.</iconset>
@@ -776,6 +857,9 @@
    </property>
   </action>
   <action name="action_Shift_Right">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">shift_right</string>
+   </property>
    <property name="icon">
     <iconset theme="format-indent-more">
      <normaloff>.</normaloff>.</iconset>
@@ -788,6 +872,9 @@
    </property>
   </action>
   <action name="action_Lower_case">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">lower_case</string>
+   </property>
    <property name="icon">
     <iconset theme="format-text-lowercase">
      <normaloff>.</normaloff>.</iconset>
@@ -800,6 +887,9 @@
    </property>
   </action>
   <action name="action_Upper_case">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">upper_case</string>
+   </property>
    <property name="icon">
     <iconset theme="format-text-uppercase">
      <normaloff>.</normaloff>.</iconset>
@@ -812,6 +902,9 @@
    </property>
   </action>
   <action name="action_Fill_Paragraph">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">fill_paragraph</string>
+   </property>
    <property name="text">
     <string>&amp;Fill Paragraph</string>
    </property>
@@ -820,6 +913,9 @@
    </property>
   </action>
   <action name="action_Insert_Form_Feed">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">insert_form_feed</string>
+   </property>
    <property name="text">
     <string>&amp;Insert Form Feed</string>
    </property>
@@ -828,6 +924,9 @@
    </property>
   </action>
   <action name="action_Insert_Ctrl_Code">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">insert_ctrl_code</string>
+   </property>
    <property name="text">
     <string>I&amp;nsert Ctrl Code...</string>
    </property>
@@ -836,6 +935,9 @@
    </property>
   </action>
   <action name="action_Find">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">find</string>
+   </property>
    <property name="icon">
     <iconset theme="edit-find">
      <normaloff>.</normaloff>.</iconset>
@@ -848,6 +950,9 @@
    </property>
   </action>
   <action name="action_Find_Again">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">find_again</string>
+   </property>
    <property name="text">
     <string>F&amp;ind Again</string>
    </property>
@@ -856,6 +961,9 @@
    </property>
   </action>
   <action name="action_Find_Selection">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">find_selection</string>
+   </property>
    <property name="text">
     <string>Find &amp;Selection</string>
    </property>
@@ -864,6 +972,9 @@
    </property>
   </action>
   <action name="action_Find_Incremental">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">find_incremental</string>
+   </property>
    <property name="text">
     <string>Fi&amp;nd Incremental</string>
    </property>
@@ -872,6 +983,9 @@
    </property>
   </action>
   <action name="action_Replace">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">replace</string>
+   </property>
    <property name="icon">
     <iconset theme="edit-find-replace">
      <normaloff>.</normaloff>.</iconset>
@@ -884,6 +998,9 @@
    </property>
   </action>
   <action name="action_Replace_Find_Again">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">replace_find_again</string>
+   </property>
    <property name="text">
     <string>Replace Find &amp;Again</string>
    </property>
@@ -892,6 +1009,9 @@
    </property>
   </action>
   <action name="action_Replace_Again">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">replace_again</string>
+   </property>
    <property name="text">
     <string>Re&amp;place Again</string>
    </property>
@@ -900,6 +1020,9 @@
    </property>
   </action>
   <action name="action_Goto_Line_Number">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">goto_line_number</string>
+   </property>
    <property name="icon">
     <iconset theme="go-jump">
      <normaloff>.</normaloff>.</iconset>
@@ -912,6 +1035,9 @@
    </property>
   </action>
   <action name="action_Goto_Selected">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">goto_selected</string>
+   </property>
    <property name="text">
     <string>&amp;Goto Selected</string>
    </property>
@@ -920,6 +1046,9 @@
    </property>
   </action>
   <action name="action_Mark">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">mark</string>
+   </property>
    <property name="icon">
     <iconset theme="bookmark-new">
      <normaloff>.</normaloff>.</iconset>
@@ -929,11 +1058,17 @@
    </property>
   </action>
   <action name="action_Goto_Mark">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">goto_mark</string>
+   </property>
    <property name="text">
     <string>G&amp;oto Mark</string>
    </property>
   </action>
   <action name="action_Goto_Matching">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">goto_matching</string>
+   </property>
    <property name="text">
     <string>Goto &amp;Matching (..)</string>
    </property>
@@ -942,6 +1077,9 @@
    </property>
   </action>
   <action name="action_Find_Definition">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">find_definition</string>
+   </property>
    <property name="enabled">
     <bool>false</bool>
    </property>
@@ -953,6 +1091,9 @@
    </property>
   </action>
   <action name="action_Show_Calltip">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">show_calltip</string>
+   </property>
    <property name="enabled">
     <bool>false</bool>
    </property>
@@ -964,6 +1105,9 @@
    </property>
   </action>
   <action name="action_Execute_Command">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">execute_command</string>
+   </property>
    <property name="icon">
     <iconset theme="utilities-terminal">
      <normaloff>.</normaloff>.</iconset>
@@ -976,6 +1120,9 @@
    </property>
   </action>
   <action name="action_Execute_Command_Line">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">execute_command_line</string>
+   </property>
    <property name="text">
     <string>E&amp;xecute Command Line</string>
    </property>
@@ -984,6 +1131,9 @@
    </property>
   </action>
   <action name="action_Filter_Selection">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">filter_selection</string>
+   </property>
    <property name="enabled">
     <bool>false</bool>
    </property>
@@ -999,6 +1149,9 @@
    </property>
   </action>
   <action name="action_Cancel_Shell_Command">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">cancel_shell_command</string>
+   </property>
    <property name="enabled">
     <bool>false</bool>
    </property>
@@ -1010,6 +1163,9 @@
    </property>
   </action>
   <action name="action_Split_Pane">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">split_pane</string>
+   </property>
    <property name="icon">
     <iconset theme="view-split-top-bottom">
      <normaloff>.</normaloff>.</iconset>
@@ -1022,6 +1178,9 @@
    </property>
   </action>
   <action name="action_Close_Pane">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">close_pane</string>
+   </property>
    <property name="enabled">
     <bool>false</bool>
    </property>
@@ -1037,6 +1196,9 @@
    </property>
   </action>
   <action name="action_Detach_Tab">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">detach_tab</string>
+   </property>
    <property name="icon">
     <iconset theme="tab-detach">
      <normaloff>.</normaloff>.</iconset>
@@ -1046,6 +1208,9 @@
    </property>
   </action>
   <action name="action_Move_Tab_To">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">move_tab_to</string>
+   </property>
    <property name="enabled">
     <bool>false</bool>
    </property>
@@ -1054,21 +1219,33 @@
    </property>
   </action>
   <action name="action_About_Qt">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">about_qt</string>
+   </property>
    <property name="text">
     <string>About &amp;Qt</string>
    </property>
   </action>
   <action name="action_Indent">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">indent</string>
+   </property>
    <property name="text">
     <string>Indent</string>
    </property>
   </action>
   <action name="action_Unindent">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">unindent</string>
+   </property>
    <property name="text">
     <string>Unindent</string>
    </property>
   </action>
   <action name="action_Save_Defaults">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">save_defaults</string>
+   </property>
    <property name="icon">
     <iconset theme="document-save">
      <normaloff>.</normaloff>.</iconset>
@@ -1078,6 +1255,9 @@
    </property>
   </action>
   <action name="action_Statistics_Line">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">statistics_line</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1089,6 +1269,9 @@
    </property>
   </action>
   <action name="action_Incremental_Search_Line">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">incremental_search_line</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1097,6 +1280,9 @@
    </property>
   </action>
   <action name="action_Show_Line_Numbers">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">show_line_numbers</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1105,6 +1291,9 @@
    </property>
   </action>
   <action name="action_Language_Mode">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">language_mode</string>
+   </property>
    <property name="icon">
     <iconset theme="set-language">
      <normaloff>.</normaloff>.</iconset>
@@ -1114,11 +1303,17 @@
    </property>
   </action>
   <action name="action_Tab_Stops">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">tab_stops</string>
+   </property>
    <property name="text">
     <string>&amp;Tab Stops...</string>
    </property>
   </action>
   <action name="action_Text_Fonts">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">text_fonts</string>
+   </property>
    <property name="icon">
     <iconset theme="preferences-desktop-font">
      <normaloff>.</normaloff>.</iconset>
@@ -1128,6 +1323,9 @@
    </property>
   </action>
   <action name="action_Highlight_Syntax">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">highlight_syntax</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1136,6 +1334,9 @@
    </property>
   </action>
   <action name="action_Apply_Backlighting">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">apply_backlighting</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1144,6 +1345,9 @@
    </property>
   </action>
   <action name="action_Make_Backup_Copy">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">make_backup_copy</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1152,6 +1356,9 @@
    </property>
   </action>
   <action name="action_Incremental_Backup">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">incremental_backup</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1160,6 +1367,9 @@
    </property>
   </action>
   <action name="action_Overtype">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">overtype</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1171,6 +1381,9 @@
    </property>
   </action>
   <action name="action_Read_Only">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">read_only</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1179,6 +1392,9 @@
    </property>
   </action>
   <action name="action_Matching_Off">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">matching_off</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1187,6 +1403,9 @@
    </property>
   </action>
   <action name="action_Matching_Delimiter">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">matching_delimiter</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1195,6 +1414,9 @@
    </property>
   </action>
   <action name="action_Matching_Range">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">matching_range</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1203,6 +1425,9 @@
    </property>
   </action>
   <action name="action_Matching_Syntax">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">matching_syntax</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1211,6 +1436,9 @@
    </property>
   </action>
   <action name="action_Wrap_None">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">wrap_none</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1219,6 +1447,9 @@
    </property>
   </action>
   <action name="action_Wrap_Auto_Newline">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">wrap_auto_newline</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1227,6 +1458,9 @@
    </property>
   </action>
   <action name="action_Wrap_Continuous">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">wrap_continuous</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1235,11 +1469,17 @@
    </property>
   </action>
   <action name="action_Wrap_Margin">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">wrap_margin</string>
+   </property>
    <property name="text">
     <string>&amp;Wrap Margin...</string>
    </property>
   </action>
   <action name="action_Indent_Off">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">indent_off</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1248,6 +1488,9 @@
    </property>
   </action>
   <action name="action_Indent_On">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">indent_on</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1256,6 +1499,9 @@
    </property>
   </action>
   <action name="action_Indent_Smart">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">indent_smart</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1264,6 +1510,9 @@
    </property>
   </action>
   <action name="action_Learn_Keystrokes">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">learn_keystrokes</string>
+   </property>
    <property name="icon">
     <iconset theme="media-record">
      <normaloff>.</normaloff>.</iconset>
@@ -1276,6 +1525,9 @@
    </property>
   </action>
   <action name="action_Finish_Learn">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">finish_learn</string>
+   </property>
    <property name="enabled">
     <bool>false</bool>
    </property>
@@ -1291,6 +1543,9 @@
    </property>
   </action>
   <action name="action_Cancel_Learn">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">cancel_learn</string>
+   </property>
    <property name="enabled">
     <bool>false</bool>
    </property>
@@ -1302,6 +1557,9 @@
    </property>
   </action>
   <action name="action_Replay_Keystrokes">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">replay_keystrokes</string>
+   </property>
    <property name="enabled">
     <bool>false</bool>
    </property>
@@ -1313,6 +1571,9 @@
    </property>
   </action>
   <action name="action_Repeat">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">repeat</string>
+   </property>
    <property name="icon">
     <iconset theme="repeat">
      <normaloff>.</normaloff>.</iconset>
@@ -1325,6 +1586,9 @@
    </property>
   </action>
   <action name="action_About">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">about</string>
+   </property>
    <property name="icon">
     <iconset theme="help-about">
      <normaloff>.</normaloff>.</iconset>
@@ -1334,6 +1598,9 @@
    </property>
   </action>
   <action name="action_Default_Language_Modes">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_language_modes</string>
+   </property>
    <property name="icon">
     <iconset theme="languages">
      <normaloff>.</normaloff>.</iconset>
@@ -1343,16 +1610,25 @@
    </property>
   </action>
   <action name="action_Default_Command_Shell">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_command_shell</string>
+   </property>
    <property name="text">
     <string>C&amp;ommand Shell...</string>
    </property>
   </action>
   <action name="action_Default_Tab_Stops">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_tab_stops</string>
+   </property>
    <property name="text">
     <string>&amp;Tab Stops...</string>
    </property>
   </action>
   <action name="action_Default_Text_Fonts">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_text_fonts</string>
+   </property>
    <property name="icon">
     <iconset theme="preferences-desktop-font">
      <normaloff>.</normaloff>.</iconset>
@@ -1362,16 +1638,25 @@
    </property>
   </action>
   <action name="action_Default_Colors">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_colors</string>
+   </property>
    <property name="text">
     <string>&amp;Colors...</string>
    </property>
   </action>
   <action name="action_Default_Customize_Window_Title">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_customize_window_title</string>
+   </property>
    <property name="text">
     <string>Customize Win&amp;dow Title...</string>
    </property>
   </action>
   <action name="action_Default_Apply_Backlighting">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_apply_backlighting</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1380,6 +1665,9 @@
    </property>
   </action>
   <action name="action_Default_Show_Tooltips">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_show_tooltips</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1388,6 +1676,9 @@
    </property>
   </action>
   <action name="action_Default_Statistics_Line">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_statistics_line</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1396,6 +1687,9 @@
    </property>
   </action>
   <action name="action_Default_Incremental_Search_Line">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_incremental_search_line</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1404,6 +1698,9 @@
    </property>
   </action>
   <action name="action_Default_Make_Backup_Copy">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_make_backup_copy</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1412,6 +1709,9 @@
    </property>
   </action>
   <action name="action_Default_Incremental_Backup">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_incremental_backup</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1420,6 +1720,9 @@
    </property>
   </action>
   <action name="action_Default_Terminate_with_Line_Break_on_Save">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_terminate_with_line_break_on_save</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1428,6 +1731,9 @@
    </property>
   </action>
   <action name="action_Default_Popups_Under_Pointer">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_popups_under_pointer</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1436,6 +1742,9 @@
    </property>
   </action>
   <action name="action_Default_Auto_Scroll_Near_Window_Top_Bottom">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_auto_scroll_near_window_top_bottom</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1444,6 +1753,9 @@
    </property>
   </action>
   <action name="action_Default_Indent_Off">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_indent_off</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1452,6 +1764,9 @@
    </property>
   </action>
   <action name="action_Default_Indent_On">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_indent_on</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1460,6 +1775,9 @@
    </property>
   </action>
   <action name="action_Default_Indent_Smart">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_indent_smart</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1468,11 +1786,17 @@
    </property>
   </action>
   <action name="action_Default_Program_Smart_Indent">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_program_smart_indent</string>
+   </property>
    <property name="text">
     <string>&amp;Program Smart Indent...</string>
    </property>
   </action>
   <action name="action_Default_Wrap_None">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_wrap_none</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1481,6 +1805,9 @@
    </property>
   </action>
   <action name="action_Default_Wrap_Auto_Newline">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_wrap_auto_newline</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1489,6 +1816,9 @@
    </property>
   </action>
   <action name="action_Default_Wrap_Continuous">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_wrap_continuous</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1497,11 +1827,17 @@
    </property>
   </action>
   <action name="action_Default_Wrap_Margin">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_wrap_margin</string>
+   </property>
    <property name="text">
     <string>&amp;Wrap Margin...</string>
    </property>
   </action>
   <action name="action_Default_Tag_Show_All">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_tag_show_all</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1510,6 +1846,9 @@
    </property>
   </action>
   <action name="action_Default_Tag_Smart">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_tag_smart</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1518,21 +1857,33 @@
    </property>
   </action>
   <action name="action_Default_Shell_Menu">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_shell_menu</string>
+   </property>
    <property name="text">
     <string>&amp;Shell Menu...</string>
    </property>
   </action>
   <action name="action_Default_Macro_Menu">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_macro_menu</string>
+   </property>
    <property name="text">
     <string>&amp;Macro Menu...</string>
    </property>
   </action>
   <action name="action_Default_Window_Background_Menu">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_window_background_menu</string>
+   </property>
    <property name="text">
     <string>&amp;Window Background Menu...</string>
    </property>
   </action>
   <action name="action_Default_Sort_Open_Prev_Menu">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_sort_open_prev_menu</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1541,6 +1892,9 @@
    </property>
   </action>
   <action name="action_Default_Show_Path_In_Windows_Menu">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_show_path_in_windows_menu</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1549,6 +1903,9 @@
    </property>
   </action>
   <action name="action_Default_Search_Verbose">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_search_verbose</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1557,6 +1914,9 @@
    </property>
   </action>
   <action name="action_Default_Search_Wrap_Around">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_search_wrap_around</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1565,6 +1925,9 @@
    </property>
   </action>
   <action name="action_Default_Search_Beep_On_Search_Wrap">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_search_beep_on_search_wrap</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1573,6 +1936,9 @@
    </property>
   </action>
   <action name="action_Default_Search_Keep_Dialogs_Up">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_search_keep_dialogs_up</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1581,6 +1947,9 @@
    </property>
   </action>
   <action name="action_Default_Search_Literal">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_search_literal</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1589,6 +1958,9 @@
    </property>
   </action>
   <action name="action_Default_Search_Literal_Case_Sensitive">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_search_literal_case_sensitive</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1597,6 +1969,9 @@
    </property>
   </action>
   <action name="action_Default_Search_Literal_Whole_Word">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_search_literal_whole_word</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1605,6 +1980,9 @@
    </property>
   </action>
   <action name="action_Default_Search_Literal_Case_Sensitive_Whole_Word">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_search_literal_case_sensitive_whole_word</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1613,6 +1991,9 @@
    </property>
   </action>
   <action name="action_Default_Search_Regular_Expression">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_search_regular_expression</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1621,6 +2002,9 @@
    </property>
   </action>
   <action name="action_Default_Search_Regular_Expression_Case_Insensitive">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_search_regular_expression_case_insensitive</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1629,6 +2013,9 @@
    </property>
   </action>
   <action name="action_Default_Syntax_Off">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_syntax_off</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1637,6 +2024,9 @@
    </property>
   </action>
   <action name="action_Default_Syntax_On">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_syntax_on</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1645,16 +2035,25 @@
    </property>
   </action>
   <action name="action_Default_Syntax_Recognition_Patterns">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_syntax_recognition_patterns</string>
+   </property>
    <property name="text">
     <string>&amp;Recognition Patterns...</string>
    </property>
   </action>
   <action name="action_Default_Syntax_Text_Drawing_Styles">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_syntax_text_drawing_styles</string>
+   </property>
    <property name="text">
     <string>&amp;Text Drawing Styles...</string>
    </property>
   </action>
   <action name="action_Default_Tab_Open_File_In_New_Tab">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_tab_open_file_in_new_tab</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1663,6 +2062,9 @@
    </property>
   </action>
   <action name="action_Default_Tab_Show_Tab_Bar">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_tab_show_tab_bar</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1671,6 +2073,9 @@
    </property>
   </action>
   <action name="action_Default_Tab_Hide_Tab_Bar_When_Only_One_Document_is_Open">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_tab_hide_tab_bar_when_only_one_document_is_open</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1679,6 +2084,9 @@
    </property>
   </action>
   <action name="action_Default_Tab_Next_Prev_Tabs_Across_Windows">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_tab_next_prev_tabs_across_windows</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1687,6 +2095,9 @@
    </property>
   </action>
   <action name="action_Default_Tab_Sort_Tabs_Alphabetically">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_tab_sort_tabs_alphabetically</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1695,6 +2106,9 @@
    </property>
   </action>
   <action name="action_Default_Show_Line_Numbers">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_show_line_numbers</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1703,6 +2117,9 @@
    </property>
   </action>
   <action name="action_Default_Matching_Off">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_matching_off</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1711,6 +2128,9 @@
    </property>
   </action>
   <action name="action_Default_Matching_Delimiter">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_matching_delimiter</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1719,6 +2139,9 @@
    </property>
   </action>
   <action name="action_Default_Matching_Range">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_matching_range</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1727,6 +2150,9 @@
    </property>
   </action>
   <action name="action_Default_Matching_Syntax_Based">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_matching_syntax_based</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1735,6 +2161,9 @@
    </property>
   </action>
   <action name="action_Default_Warnings_Files_Modified_Externally">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_warnings_files_modified_externally</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1743,6 +2172,9 @@
    </property>
   </action>
   <action name="action_Default_Warnings_Check_Modified_File_Contents">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_warnings_check_modified_file_contents</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1751,6 +2183,9 @@
    </property>
   </action>
   <action name="action_Default_Warnings_On_Exit">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_warnings_on_exit</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1759,6 +2194,9 @@
    </property>
   </action>
   <action name="action_Default_Size_24_x_80">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_size_24_x_80</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1767,6 +2205,9 @@
    </property>
   </action>
   <action name="action_Default_Size_40_x_80">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_size_40_x_80</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1775,6 +2216,9 @@
    </property>
   </action>
   <action name="action_Default_Size_60_x_80">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_size_60_x_80</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1783,6 +2227,9 @@
    </property>
   </action>
   <action name="action_Default_Size_80_x_80">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_size_80_x_80</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1791,6 +2238,9 @@
    </property>
   </action>
   <action name="action_Default_Size_Custom">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">default_size_custom</string>
+   </property>
    <property name="checkable">
     <bool>true</bool>
    </property>
@@ -1799,6 +2249,9 @@
    </property>
   </action>
   <action name="action_Help">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">help</string>
+   </property>
    <property name="icon">
     <iconset theme="help-browser">
      <normaloff>.</normaloff>.</iconset>
@@ -1811,6 +2264,9 @@
    </property>
   </action>
   <action name="action_Save_All">
+   <property name="shortcutId" stdset="0">
+    <string notr="true">save_all</string>
+   </property>
    <property name="icon">
     <iconset theme="document-save"/>
    </property>

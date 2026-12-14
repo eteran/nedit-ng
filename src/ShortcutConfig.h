@@ -17,6 +17,7 @@ public:
 		QList<QKeySequence> defaults;
 		quint64 scopes; // Bitmask of focus scopes in which the binding can be active.
 		int maximumSequenceLength;
+		bool configurable = true;
 	};
 
 	explicit ShortcutConfig(const QVector<Definition> &definitions);
@@ -26,6 +27,7 @@ public:
 	 * A missing file restores the defaults.
 	 */
 	bool load(const QString &filename, QString *error);
+	bool replaceExternal(const QVector<Definition> &definitions, QString *error);
 
 	/** Return the effective bindings for a registered command variant. */
 	QList<QKeySequence> bindings(const QString &context, const QString &command,
@@ -38,7 +40,7 @@ private:
 	};
 
 	static QString Key(const QString &context, const QString &command, const QString &variant);
-	QString conflict(const QMap<QString, Entry> &entries) const;
+	QString conflict(const QMap<QString, Entry> &entries, const QMap<QString, Entry> &baseline) const;
 
 	QMap<QString, Entry> entries_;
 };
