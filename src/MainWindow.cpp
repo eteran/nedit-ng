@@ -794,6 +794,12 @@ void MainWindow::setupMenuStrings() {
 	CreateShortcut(QKeySequence(tr("Ctrl+Shift+H")), this, [this]() { action_Shift_Find_Selection(); });
 	CreateShortcut(QKeySequence(tr("Ctrl+Shift+I")), this, [this]() { action_Shift_Find_Incremental(); });
 	CreateShortcut(QKeySequence(tr("Ctrl+Shift+R")), this, [this]() { action_Shift_Replace(); });
+	CreateShortcut(QKeySequence(tr("Ctrl+Shift+T")), this, [this]() {
+		if (DocumentWidget *document = currentDocument()) {
+			action_Shift_Replace_Find_Again(document);
+		}
+	});
+	CreateShortcut(QKeySequence(tr("Alt+Shift+T")), this, [this]() { action_Shift_Replace_Again(); });
 	CreateShortcut(QKeySequence(tr("Ctrl+Shift+M")), this, [this]() { action_Shift_Goto_Matching(); });
 	CreateShortcut(QKeySequence(tr("Ctrl+Shift+Y")), this, [this]() { action_Shift_Open_Selected(); });
 
