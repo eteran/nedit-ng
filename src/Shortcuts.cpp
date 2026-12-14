@@ -21,6 +21,15 @@ std::unique_ptr<ShortcutConfig> Configuration;
 QSet<QKeySequence> MainActionSequences;
 QSet<QKeySequence> UserMenuSequences;
 
+constexpr quint64 EditorScope = 1 << 0;
+constexpr quint64 FindDialogScope = 1 << 1;
+constexpr quint64 ReplaceDialogScope = 1 << 2;
+constexpr quint64 FilterDialogScope = 1 << 3;
+constexpr quint64 ExecuteDialogScope = 1 << 4;
+constexpr quint64 IncrementalSearchScope = 1 << 5;
+constexpr quint64 ElidedLabelScope = 1 << 6;
+constexpr quint64 MainWindowScopes = EditorScope | IncrementalSearchScope | ElidedLabelScope;
+
 QKeySequence MainSequence(const char *text) {
 	return QKeySequence(QCoreApplication::translate("MainWindow", text));
 }
@@ -71,7 +80,7 @@ void AddUserMenuDefinitions(QVector<ShortcutConfig::Definition> &definitions,
 		const QString id = name + QLatin1Char('_') + sequenceId +
 						   QLatin1Char('_') + QString::number(occurrence);
 		definitions.append({QStringLiteral("user_menu"), id,
-							QStringLiteral("normal"), {item.shortcut}, 1, 4, false});
+							QStringLiteral("normal"), {item.shortcut}, MainWindowScopes, 4, false});
 	}
 }
 
@@ -98,7 +107,7 @@ void Shortcuts::Initialize(const QList<QAction *> &actions, QWidget *parent) {
 		return;
 	}
 
-	QVector<ShortcutConfig::Definition> definitions = TextAreaDefinitions();
+	QVector<ShortcutConfig::Definition> definitions = TextAreaDefinitions(EditorScope);
 	const QString main = QStringLiteral("main_window");
 	const QString normal = QStringLiteral("normal");
 	const QString inverse = QStringLiteral("inverse");
@@ -107,7 +116,7 @@ void Shortcuts::Initialize(const QList<QAction *> &actions, QWidget *parent) {
 		if (id.isEmpty() || id == QLatin1String("mark") || id == QLatin1String("goto_mark")) {
 			continue;
 		}
-		definitions.append({main, id, normal, action->shortcuts(), 1, 4});
+		definitions.append({main, id, normal, action->shortcuts(), MainWindowScopes, 4});
 	}
 
 	struct Inverse {
@@ -128,37 +137,37 @@ void Shortcuts::Initialize(const QList<QAction *> &actions, QWidget *parent) {
 		{"open_selected", "Ctrl+Shift+Y"},
 	};
 	for (const Inverse &item : inverses) {
-		definitions.append({main, QString::fromLatin1(item.command), inverse, {MainSequence(item.sequence)}, 1, 1});
+		definitions.append({main, QString::fromLatin1(item.command), inverse, {MainSequence(item.sequence)}, MainWindowScopes, 1});
 	}
-	definitions.append({main, QStringLiteral("mark"), normal, {MainSequence("Alt+M")}, 1, 1});
-	definitions.append({main, QStringLiteral("goto_mark"), normal, {MainSequence("Alt+G")}, 1, 1});
-	definitions.append({main, QStringLiteral("goto_mark"), inverse, {MainSequence("Shift+Alt+G")}, 1, 1});
-	definitions.append({main, QStringLiteral("next_document"), normal, {MainSequence("Ctrl+PgDown")}, 1, 1});
-	definitions.append({main, QStringLiteral("previous_document"), normal, {MainSequence("Ctrl+PgUp")}, 1, 1});
-	definitions.append({main, QStringLiteral("last_document"), normal, {MainSequence("Alt+Home")}, 1, 1});
+	definitions.append({main, QStringLiteral("mark"), normal, {MainSequence("Alt+M")}, MainWindowScopes, 1});
+	definitions.append({main, QStringLiteral("goto_mark"), normal, {MainSequence("Alt+G")}, MainWindowScopes, 1});
+	definitions.append({main, QStringLiteral("goto_mark"), inverse, {MainSequence("Shift+Alt+G")}, MainWindowScopes, 1});
+	definitions.append({main, QStringLiteral("next_document"), normal, {MainSequence("Ctrl+PgDown")}, MainWindowScopes, 1});
+	definitions.append({main, QStringLiteral("previous_document"), normal, {MainSequence("Ctrl+PgUp")}, MainWindowScopes, 1});
+	definitions.append({main, QStringLiteral("last_document"), normal, {MainSequence("Alt+Home")}, MainWindowScopes, 1});
 	const auto addDialog = [&definitions, &normal](const QString &context, quint64 scope) {
 		definitions.append({context, QStringLiteral("previous_history"), normal, WithAnyModifiers(Qt::Key_Up), scope, 1});
 		definitions.append({context, QStringLiteral("next_history"), normal, WithAnyModifiers(Qt::Key_Down), scope, 1});
 	};
 	const QString findDialog = QStringLiteral("find_dialog");
 	const QString replaceDialog = QStringLiteral("replace_dialog");
-	addDialog(findDialog, 2);
-	addDialog(replaceDialog, 4);
-	addDialog(QStringLiteral("filter_dialog"), 8);
-	addDialog(QStringLiteral("execute_dialog"), 16);
-	addDialog(QStringLiteral("incremental_search"), 1);
+	addDialog(findDialog, FindDialogScope);
+	addDialog(replaceDialog, ReplaceDialogScope);
+	addDialog(QStringLiteral("filter_dialog"), FilterDialogScope);
+	addDialog(QStringLiteral("execute_dialog"), ExecuteDialogScope);
+	addDialog(QStringLiteral("incremental_search"), IncrementalSearchScope);
 	definitions.append({QStringLiteral("incremental_search"), QStringLiteral("cancel"), normal,
-						WithAnyModifiers(Qt::Key_Escape), 1, 1});
+						WithAnyModifiers(Qt::Key_Escape), IncrementalSearchScope, 1});
 	definitions.append({findDialog, QStringLiteral("find"), normal,
-						{QKeySequence(QCoreApplication::translate("DialogFind", "Return"))}, 2, 1});
+						{QKeySequence(QCoreApplication::translate("DialogFind", "Return"))}, FindDialogScope, 1});
 	definitions.append({findDialog, QStringLiteral("cancel"), normal,
-						{QKeySequence(QCoreApplication::translate("DialogFind", "Esc"))}, 2, 1});
+						{QKeySequence(QCoreApplication::translate("DialogFind", "Esc"))}, FindDialogScope, 1});
 	definitions.append({replaceDialog, QStringLiteral("replace"), normal,
-						{QKeySequence(QCoreApplication::translate("DialogReplace", "Return"))}, 4, 1});
+						{QKeySequence(QCoreApplication::translate("DialogReplace", "Return"))}, ReplaceDialogScope, 1});
 	definitions.append({replaceDialog, QStringLiteral("cancel"), normal,
-						{QKeySequence(QCoreApplication::translate("DialogReplace", "Esc"))}, 4, 1});
+						{QKeySequence(QCoreApplication::translate("DialogReplace", "Esc"))}, ReplaceDialogScope, 1});
 	definitions.append({QStringLiteral("elided_label"), QStringLiteral("copy"), normal,
-						QKeySequence::keyBindings(QKeySequence::Copy), 1, 1});
+						QKeySequence::keyBindings(QKeySequence::Copy), ElidedLabelScope, 1});
 	AddUserMenuDefinitions(definitions, ShellMenuData, QStringLiteral("shell"), true);
 	AddUserMenuDefinitions(definitions, MacroMenuData, QStringLiteral("macro"), false);
 	AddUserMenuDefinitions(definitions, BGMenuData, QStringLiteral("background"), false);

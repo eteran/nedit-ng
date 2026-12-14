@@ -791,21 +791,30 @@ void MainWindow::setupMenuStrings() {
 		}
 	};
 	const auto inverse = QStringLiteral("inverse");
-	addShortcuts(QStringLiteral("shift_left"), inverse, [this]() { action_Shift_Left_Tabs(); });
-	addShortcuts(QStringLiteral("shift_right"), inverse, [this]() { action_Shift_Right_Tabs(); });
-	addShortcuts(QStringLiteral("find"), inverse, [this]() { action_Shift_Find(); });
-	addShortcuts(QStringLiteral("find_again"), inverse, [this]() { action_Shift_Find_Again(); });
-	addShortcuts(QStringLiteral("find_selection"), inverse, [this]() { action_Shift_Find_Selection(); });
-	addShortcuts(QStringLiteral("find_incremental"), inverse, [this]() { action_Shift_Find_Incremental(); });
-	addShortcuts(QStringLiteral("replace"), inverse, [this]() { action_Shift_Replace(); });
-	addShortcuts(QStringLiteral("replace_find_again"), inverse, [this]() {
+	const auto addInverse = [&addShortcuts, &inverse](QAction *action, auto func) {
+		addShortcuts(Shortcuts::ActionId(action), inverse, [action, func]() {
+			if (!action->isEnabled()) {
+				QApplication::beep();
+				return;
+			}
+			func();
+		});
+	};
+	addInverse(ui.action_Shift_Left, [this]() { action_Shift_Left_Tabs(); });
+	addInverse(ui.action_Shift_Right, [this]() { action_Shift_Right_Tabs(); });
+	addInverse(ui.action_Find, [this]() { action_Shift_Find(); });
+	addInverse(ui.action_Find_Again, [this]() { action_Shift_Find_Again(); });
+	addInverse(ui.action_Find_Selection, [this]() { action_Shift_Find_Selection(); });
+	addInverse(ui.action_Find_Incremental, [this]() { action_Shift_Find_Incremental(); });
+	addInverse(ui.action_Replace, [this]() { action_Shift_Replace(); });
+	addInverse(ui.action_Replace_Find_Again, [this]() {
 		if (DocumentWidget *document = currentDocument()) {
 			action_Shift_Replace_Find_Again(document);
 		}
 	});
-	addShortcuts(QStringLiteral("replace_again"), inverse, [this]() { action_Shift_Replace_Again(); });
-	addShortcuts(QStringLiteral("goto_matching"), inverse, [this]() { action_Shift_Goto_Matching(); });
-	addShortcuts(QStringLiteral("open_selected"), inverse, [this]() { action_Shift_Open_Selected(); });
+	addInverse(ui.action_Replace_Again, [this]() { action_Shift_Replace_Again(); });
+	addInverse(ui.action_Goto_Matching, [this]() { action_Shift_Goto_Matching(); });
+	addInverse(ui.action_Open_Selected, [this]() { action_Shift_Open_Selected(); });
 
 	const auto addMarkShortcuts = [this, &context](const QString &id, const QString &variant, auto func) {
 		for (const QKeySequence &prefix : Shortcuts::Bindings(context, id, variant)) {

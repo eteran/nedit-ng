@@ -13,7 +13,7 @@ struct MenuData;
 
 namespace Shortcuts {
 
-QVector<ShortcutConfig::Definition> TextAreaDefinitions();
+QVector<ShortcutConfig::Definition> TextAreaDefinitions(quint64 scope);
 void ApplyTextAreaBindings(const ShortcutConfig &config);
 
 void Initialize(const QList<QAction *> &actions, QWidget *parent);

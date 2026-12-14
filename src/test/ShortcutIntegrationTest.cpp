@@ -1,5 +1,6 @@
 #include "DialogFind.h"
 #include "DocumentWidget.h"
+#include "ElidedLabel.h"
 #include "Main.h"
 #include "MainWindow.h"
 #include "MenuData.h"
@@ -12,6 +13,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QCheckBox>
+#include <QClipboard>
 #include <QFile>
 #include <QLineEdit>
 #include <QMessageBox>
@@ -23,6 +25,8 @@
 #include <QtTest/QTest>
 
 #include <cstdio>
+#include <utility>
+#include <vector>
 
 bool IsServer = false;
 
@@ -50,8 +54,14 @@ int main(int argc, char **argv) {
 	qputenv("NEDIT_NG_HOME", directory.path().toUtf8());
 	QApplication app(argc, argv);
 	const bool remap = app.arguments().contains(QStringLiteral("remap"));
-	const bool conflict = app.arguments().contains(QStringLiteral("conflict"));
+	const bool contexts = app.arguments().contains(QStringLiteral("contexts"));
+	const bool incrementalConflict = app.arguments().contains(QStringLiteral("incremental-conflict"));
+	const bool labelConflict = app.arguments().contains(QStringLiteral("label-conflict"));
+	const bool conflict = app.arguments().contains(QStringLiteral("conflict")) || incrementalConflict || labelConflict;
 	const bool menus = app.arguments().contains(QStringLiteral("menus"));
+	const bool menuConflict = app.arguments().contains(QStringLiteral("menu-conflict"));
+	const bool reverse = app.arguments().contains(QStringLiteral("reverse"));
+	const bool reverseRemap = app.arguments().contains(QStringLiteral("reverse-remap"));
 	bool warningShown = false;
 	if (menus && !Check(WriteConfig(directory.filePath(QStringLiteral("shell.yaml")),
 									"---\nname: first\nshortcut: F8\ncommand: echo first\n"
@@ -60,17 +70,44 @@ int main(int argc, char **argv) {
 		return 1;
 	}
 	if (conflict) {
-		if (!Check(WriteConfig(directory.filePath(QStringLiteral("shortcuts.yaml")),
-							   "main_window:\n  find: [F8]\ntext_area:\n  forward_character: [F8]\n"),
+		QByteArray contents = "main_window:\n  find: [F8]\n";
+		if (incrementalConflict) {
+			contents += "incremental_search:\n  previous_history: [F8]\n";
+		} else if (labelConflict) {
+			contents += "elided_label:\n  copy: [F8]\n";
+		} else {
+			contents += "text_area:\n  forward_character: [F8]\n";
+		}
+		if (!Check(WriteConfig(directory.filePath(QStringLiteral("shortcuts.yaml")), contents),
 				   "write conflicting configuration")) {
 			return 1;
 		}
+	}
+	if (conflict || contexts) {
 		QTimer::singleShot(0, [&warningShown]() {
 			if (auto message = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
 				warningShown = message->text().contains(QStringLiteral("conflict"));
 				message->accept();
 			}
 		});
+	}
+	if (contexts && !Check(WriteConfig(directory.filePath(QStringLiteral("shortcuts.yaml")),
+									   "text_area:\n  forward_character: [F6]\n"
+									   "incremental_search:\n  previous_history: [F6]\n"
+									   "elided_label:\n  copy: [F6]\n"),
+						   "write bindings for disjoint focus contexts")) {
+		return 1;
+	}
+	if (menuConflict && !Check(WriteConfig(directory.filePath(QStringLiteral("shortcuts.yaml")),
+										  "incremental_search:\n  previous_history: [F6]\n"),
+							   "write incremental search binding")) {
+		return 1;
+	}
+	if (reverseRemap && !Check(WriteConfig(directory.filePath(QStringLiteral("shortcuts.yaml")),
+										   "main_window:\n  replace_find_again:\n    inverse: [F8]\n"
+										   "  replace_again:\n    inverse: [F9]\n"),
+							   "write reverse-replace overrides")) {
+		return 1;
 	}
 	if (remap && !Check(WriteConfig(directory.filePath(QStringLiteral("shortcuts.yaml")),
 									"main_window:\n  find:\n    normal: [F8, F12]\n    inverse: [F9]\n  mark: [F2]\n  copy: []\n"
@@ -104,11 +141,125 @@ int main(int argc, char **argv) {
 		return Check(!Shortcuts::UpdateUserMenus(items, MacroMenuData, BGMenuData, &error) && !error.isEmpty(),
 					 "reject a newly introduced user menu conflict") ? 0 : 1;
 	}
+	if (menuConflict) {
+		std::vector<MenuData> shell;
+		for (const MenuData &data : ShellMenuData) {
+			shell.push_back({data.item, nullptr});
+		}
+		MenuData conflictingItem;
+		conflictingItem.item.shortcut = QKeySequence(QStringLiteral("F6"));
+		shell.push_back(std::move(conflictingItem));
+		QString error;
+		return Check(!Shortcuts::UpdateUserMenus(shell, MacroMenuData, BGMenuData, &error) &&
+						 error.contains(QStringLiteral("incremental_search")),
+					 "reject user-menu conflict with incremental search") ? 0 : 1;
+	}
 	window->show();
 	window->activateWindow();
 	TextArea *area = window->currentDocument()->firstPane();
 	area->setFocus();
 	QTest::qWait(100);
+
+	if (contexts) {
+		if (!Check(!warningShown, "accept bindings in disjoint focus contexts")) {
+			return 1;
+		}
+		window->currentDocument()->buffer()->BufInsert(TextCursor(0), "abc");
+		area->TextSetCursorPos(TextCursor(0));
+		QTest::keyClick(area, Qt::Key_F6);
+		if (!Check(area->cursorPos() == TextCursor(1), "dispatch shared key in editor")) {
+			return 1;
+		}
+		QAction *split = window->findChild<QAction *>(QStringLiteral("action_Split_Pane"));
+		if (!Check(split && split->isEnabled(), "find enabled split-pane action")) {
+			return 1;
+		}
+		split->trigger();
+		const std::vector<TextArea *> panes = window->currentDocument()->textPanes();
+		if (!Check(panes.size() == 2, "create a second editor pane")) {
+			return 1;
+		}
+		TextArea *secondPane = panes.back();
+		secondPane->setFocus();
+		secondPane->TextSetCursorPos(TextCursor(0));
+		QTest::keyClick(secondPane, Qt::Key_F6);
+		if (!Check(secondPane->cursorPos() == TextCursor(1), "dispatch shared key in split pane")) {
+			return 1;
+		}
+		Search::SaveSearchHistory(QStringLiteral("abc"), QString(), SearchType::Literal, false);
+		QTest::keyClick(secondPane, Qt::Key_I, Qt::ControlModifier);
+		QLineEdit *input = window->findChild<QLineEdit *>(QStringLiteral("editIFind"));
+		if (!Check(input && input->hasFocus(), "focus incremental search")) {
+			return 1;
+		}
+		QTest::keyClick(input, Qt::Key_F6);
+		if (!Check(input->text() == QStringLiteral("abc"), "dispatch shared key in incremental search")) {
+			return 1;
+		}
+		ElidedLabel label(window);
+		label.setTextInteractionFlags(Qt::TextSelectableByKeyboard | Qt::TextSelectableByMouse);
+		label.resize(200, 30);
+		label.setText(QStringLiteral("abc"));
+		label.setSelection(0, 3);
+		label.show();
+		label.setFocus();
+		QApplication::clipboard()->setText(QStringLiteral("unchanged"));
+		QTest::keyClick(&label, Qt::Key_F6);
+		return Check(QApplication::clipboard()->text() == QStringLiteral("abc"),
+					 "dispatch shared key in elided label") ? 0 : 1;
+	}
+	if (reverse || reverseRemap) {
+		TextBuffer *buffer = window->currentDocument()->buffer();
+		buffer->BufInsert(TextCursor(0), "a a a");
+		area->TextSetCursorPos(TextCursor(3));
+		Search::SaveSearchHistory(QStringLiteral("a"), QStringLiteral("b"), SearchType::Literal, false);
+		QAction *replaceAgain = window->findChild<QAction *>(QStringLiteral("action_Replace_Again"));
+		if (!Check(replaceAgain, "find replace-again action")) {
+			return 1;
+		}
+		if (reverseRemap) {
+			for (const QShortcut *shortcut : window->findChildren<QShortcut *>()) {
+				if (!Check(shortcut->key() != QKeySequence(QStringLiteral("Ctrl+Shift+T")) &&
+							   shortcut->key() != QKeySequence(QStringLiteral("Alt+Shift+T")),
+						   "remove old inverse replace shortcuts")) {
+					return 1;
+				}
+			}
+		}
+		const auto pressReplaceAgain = [&]() {
+			if (reverseRemap) {
+				QTest::keyClick(area, Qt::Key_F9);
+			} else {
+				QTest::keyClick(area, Qt::Key_T, Qt::AltModifier | Qt::ShiftModifier);
+			}
+		};
+		replaceAgain->setEnabled(false);
+		pressReplaceAgain();
+		if (!Check(buffer->BufGetAll() == "a a a", "disabled inverse action does not replace text")) {
+			return 1;
+		}
+		replaceAgain->setEnabled(true);
+		if (reverseRemap) {
+			QTest::keyClick(area, Qt::Key_F8);
+		} else {
+			QTest::keyClick(area, Qt::Key_T, Qt::ControlModifier | Qt::ShiftModifier);
+		}
+		TextCursor start;
+		TextCursor end;
+		bool rectangular = false;
+		int64_t rectStart = 0;
+		int64_t rectEnd = 0;
+		if (!Check(buffer->BufGetSelectionPos(&start, &end, &rectangular, &rectStart, &rectEnd) &&
+					   start == TextCursor(2) && end == TextCursor(3),
+				   "inverse replace-find searches backward")) {
+			return 1;
+		}
+		buffer->BufUnselect();
+		area->TextSetCursorPos(TextCursor(3));
+		pressReplaceAgain();
+		return Check(buffer->BufGetAll() == "a b a" && area->cursorPos() == TextCursor(2),
+					 "inverse replace-again replaces backward") ? 0 : 1;
+	}
 
 	QAction *find = window->findChild<QAction *>(QStringLiteral("action_Find"));
 	const QKeySequence expected = QKeySequence::fromString(remap ? QStringLiteral("F8") : QStringLiteral("Ctrl+F"));
@@ -120,6 +271,18 @@ int main(int argc, char **argv) {
 		MainWindow other;
 		QAction *otherFind = other.findChild<QAction *>(QStringLiteral("action_Find"));
 		if (!Check(otherFind && otherFind->shortcut() == expected, "apply shortcuts to another window")) {
+			return 1;
+		}
+	}
+	if (!remap && !conflict) {
+		QAction *overtype = window->findChild<QAction *>(QStringLiteral("action_Overtype"));
+		if (!Check(overtype && !window->currentDocument()->overstrike(), "initial overtype state")) {
+			return 1;
+		}
+		QSignalSpy triggered(overtype, &QAction::triggered);
+		QTest::keyClick(area, Qt::Key_Insert);
+		if (!Check(triggered.count() == 1 && window->currentDocument()->overstrike(),
+				   "preserve main-action precedence for an existing editor overlap")) {
 			return 1;
 		}
 	}

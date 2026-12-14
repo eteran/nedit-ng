@@ -591,14 +591,14 @@ QKeySequence KeySequenceFromEvent(const QKeyEvent *e) {
 
 }
 
-QVector<ShortcutConfig::Definition> Shortcuts::TextAreaDefinitions() {
+QVector<ShortcutConfig::Definition> Shortcuts::TextAreaDefinitions(quint64 scope) {
 	QMap<QString, QList<QKeySequence>> defaults;
 	for (const InputHandler &handler : InputHandlers()) {
 		defaults[InputCommand(handler)].append(handler.sequence);
 	}
 	QVector<ShortcutConfig::Definition> definitions;
 	for (auto it = defaults.cbegin(); it != defaults.cend(); ++it) {
-		definitions.append({QStringLiteral("text_area"), it.key(), QStringLiteral("normal"), it.value(), 1, 1});
+		definitions.append({QStringLiteral("text_area"), it.key(), QStringLiteral("normal"), it.value(), scope, 1});
 	}
 	return definitions;
 }
