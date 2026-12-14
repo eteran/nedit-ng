@@ -183,6 +183,8 @@ set(PROJECT_SOURCES
 	ReparseContext.h
 	Search.cpp
 	Search.h
+	ShortcutConfig.cpp
+	ShortcutConfig.h
 	Shift.cpp
 	Shift.h
 	ShiftDirection.h
@@ -282,6 +284,15 @@ PRIVATE
 	Qt${QT_VERSION_MAJOR}::PrintSupport
 	yaml-cpp
 )
+
+add_executable(shortcut-config-test
+	ShortcutConfig.cpp
+	ShortcutConfig.h
+	test/ShortcutConfigTest.cpp
+)
+target_link_libraries(shortcut-config-test PRIVATE Qt${QT_VERSION_MAJOR}::Widgets yaml-cpp)
+add_test(NAME shortcut-config COMMAND shortcut-config-test)
+set_tests_properties(shortcut-config PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
 # Qt for iOS sets MACOSX_BUNDLE_GUI_IDENTIFIER automatically since Qt 6.1.
 # If you are developing for iOS or macOS you should consider setting an

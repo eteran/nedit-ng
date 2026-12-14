@@ -194,6 +194,17 @@ QString ConfigFile() {
 }
 
 /**
+ * @brief Gets the path of the shortcut configuration file.
+ *
+ * @return The path to the shortcut configuration file.
+ */
+QString ShortcutFile() {
+	static const QString configDir = ConfigDirectory();
+	static const auto filename     = QStringLiteral("%1/shortcuts.yaml").arg(configDir);
+	return filename;
+}
+
+/**
  * @brief Gets the path of the history file.
  *
  * @return The path to the history file.

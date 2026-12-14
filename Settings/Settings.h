@@ -35,6 +35,7 @@ void Import(const QString &filename);
 
 // Paths
 QString ConfigFile();
+QString ShortcutFile();
 QString HistoryFile();
 QString AutoLoadMacroFile();
 QString StyleFile();
