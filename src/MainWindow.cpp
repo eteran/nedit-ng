@@ -6255,9 +6255,9 @@ bool MainWindow::eventFilter(QObject *object, QEvent *ev) {
 
 		auto event = static_cast<QKeyEvent *>(ev);
 
-		const bool previous = Shortcuts::Matches(QStringLiteral("incremental_search"), QStringLiteral("previous_history"), event);
-		const bool next = Shortcuts::Matches(QStringLiteral("incremental_search"), QStringLiteral("next_history"), event);
-		const bool cancel = Shortcuts::Matches(QStringLiteral("incremental_search"), QStringLiteral("cancel"), event);
+		const bool previous = event->key() == Qt::Key_Up;
+		const bool next = event->key() == Qt::Key_Down;
+		const bool cancel = event->key() == Qt::Key_Escape;
 		if (!previous && !next && !cancel) {
 			return false;
 		}

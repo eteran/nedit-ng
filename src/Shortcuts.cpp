@@ -4,13 +4,11 @@
 #include "UserCommands.h"
 
 #include <QAction>
-#include <QAbstractButton>
 #include <QCoreApplication>
 #include <QKeyEvent>
 #include <QMap>
 #include <QMessageBox>
 #include <QSet>
-#include <QShortcut>
 #include <QWidget>
 
 #include <memory>
@@ -22,12 +20,8 @@ QSet<QKeySequence> MainActionSequences;
 QSet<QKeySequence> UserMenuSequences;
 
 constexpr quint64 EditorScope = 1 << 0;
-constexpr quint64 FindDialogScope = 1 << 1;
-constexpr quint64 ReplaceDialogScope = 1 << 2;
-constexpr quint64 FilterDialogScope = 1 << 3;
-constexpr quint64 ExecuteDialogScope = 1 << 4;
-constexpr quint64 IncrementalSearchScope = 1 << 5;
-constexpr quint64 ElidedLabelScope = 1 << 6;
+constexpr quint64 IncrementalSearchScope = 1 << 1;
+constexpr quint64 ElidedLabelScope = 1 << 2;
 constexpr quint64 MainWindowScopes = EditorScope | IncrementalSearchScope | ElidedLabelScope;
 
 QKeySequence MainSequence(const char *text) {
@@ -80,7 +74,7 @@ void AddUserMenuDefinitions(QVector<ShortcutConfig::Definition> &definitions,
 		const QString id = name + QLatin1Char('_') + sequenceId +
 						   QLatin1Char('_') + QString::number(occurrence);
 		definitions.append({QStringLiteral("user_menu"), id,
-							QStringLiteral("normal"), {item.shortcut}, MainWindowScopes, 4, false});
+							QStringLiteral("normal"), {item.shortcut}, MainWindowScopes, 4, ShortcutConfig::Source::External});
 	}
 }
 
@@ -145,27 +139,13 @@ void Shortcuts::Initialize(const QList<QAction *> &actions, QWidget *parent) {
 	definitions.append({main, QStringLiteral("next_document"), normal, {MainSequence("Ctrl+PgDown")}, MainWindowScopes, 1});
 	definitions.append({main, QStringLiteral("previous_document"), normal, {MainSequence("Ctrl+PgUp")}, MainWindowScopes, 1});
 	definitions.append({main, QStringLiteral("last_document"), normal, {MainSequence("Alt+Home")}, MainWindowScopes, 1});
-	const auto addDialog = [&definitions, &normal](const QString &context, quint64 scope) {
-		definitions.append({context, QStringLiteral("previous_history"), normal, WithAnyModifiers(Qt::Key_Up), scope, 1});
-		definitions.append({context, QStringLiteral("next_history"), normal, WithAnyModifiers(Qt::Key_Down), scope, 1});
-	};
-	const QString findDialog = QStringLiteral("find_dialog");
-	const QString replaceDialog = QStringLiteral("replace_dialog");
-	addDialog(findDialog, FindDialogScope);
-	addDialog(replaceDialog, ReplaceDialogScope);
-	addDialog(QStringLiteral("filter_dialog"), FilterDialogScope);
-	addDialog(QStringLiteral("execute_dialog"), ExecuteDialogScope);
-	addDialog(QStringLiteral("incremental_search"), IncrementalSearchScope);
-	definitions.append({QStringLiteral("incremental_search"), QStringLiteral("cancel"), normal,
-						WithAnyModifiers(Qt::Key_Escape), IncrementalSearchScope, 1});
-	definitions.append({findDialog, QStringLiteral("find"), normal,
-						{QKeySequence(QCoreApplication::translate("DialogFind", "Return"))}, FindDialogScope, 1});
-	definitions.append({findDialog, QStringLiteral("cancel"), normal,
-						{QKeySequence(QCoreApplication::translate("DialogFind", "Esc"))}, FindDialogScope, 1});
-	definitions.append({replaceDialog, QStringLiteral("replace"), normal,
-						{QKeySequence(QCoreApplication::translate("DialogReplace", "Return"))}, ReplaceDialogScope, 1});
-	definitions.append({replaceDialog, QStringLiteral("cancel"), normal,
-						{QKeySequence(QCoreApplication::translate("DialogReplace", "Esc"))}, ReplaceDialogScope, 1});
+	const QString incrementalSearch = QStringLiteral("incremental_search");
+	definitions.append({incrementalSearch, QStringLiteral("previous_history"), normal,
+						WithAnyModifiers(Qt::Key_Up), IncrementalSearchScope, 1, ShortcutConfig::Source::Fixed});
+	definitions.append({incrementalSearch, QStringLiteral("next_history"), normal,
+						WithAnyModifiers(Qt::Key_Down), IncrementalSearchScope, 1, ShortcutConfig::Source::Fixed});
+	definitions.append({incrementalSearch, QStringLiteral("cancel"), normal,
+						WithAnyModifiers(Qt::Key_Escape), IncrementalSearchScope, 1, ShortcutConfig::Source::Fixed});
 	definitions.append({QStringLiteral("elided_label"), QStringLiteral("copy"), normal,
 						QKeySequence::keyBindings(QKeySequence::Copy), ElidedLabelScope, 1});
 	AddUserMenuDefinitions(definitions, ShellMenuData, QStringLiteral("shell"), true);
@@ -211,15 +191,6 @@ bool Shortcuts::Matches(const QString &context, const QString &command, const QK
 
 bool Shortcuts::IsActionShortcut(const QKeySequence &sequence) {
 	return MainActionSequences.contains(sequence) || UserMenuSequences.contains(sequence);
-}
-
-void Shortcuts::ApplyButton(QAbstractButton *button, const QString &context, const QString &command) {
-	const QList<QKeySequence> sequences = Bindings(context, command);
-	button->setShortcut(sequences.isEmpty() ? QKeySequence() : sequences.front());
-	for (int i = 1; i < sequences.size(); ++i) {
-		auto shortcut = new QShortcut(sequences[i], button);
-		QObject::connect(shortcut, &QShortcut::activated, button, &QAbstractButton::click);
-	}
 }
 
 bool Shortcuts::UpdateUserMenus(const std::vector<MenuData> &shell, const std::vector<MenuData> &macro,

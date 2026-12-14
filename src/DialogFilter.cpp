@@ -1,6 +1,5 @@
 
 #include "DialogFilter.h"
-#include "Shortcuts.h"
 
 #include <QKeyEvent>
 
@@ -34,8 +33,8 @@ bool DialogFilter::eventFilter(QObject *object, QEvent *ev) {
 		auto event = static_cast<QKeyEvent *>(ev);
 		int index = historyIndex_;
 
-		const bool previous = Shortcuts::Matches(QStringLiteral("filter_dialog"), QStringLiteral("previous_history"), event);
-		const bool next = Shortcuts::Matches(QStringLiteral("filter_dialog"), QStringLiteral("next_history"), event);
+		const bool previous = event->key() == Qt::Key_Up;
+		const bool next = event->key() == Qt::Key_Down;
 		if (!previous && !next) {
 			return false;
 		}

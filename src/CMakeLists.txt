@@ -308,7 +308,7 @@ if(TARGET Qt${QT_VERSION_MAJOR}::Test)
 		Qt${QT_VERSION_MAJOR}::Widgets Qt${QT_VERSION_MAJOR}::Network
 		Qt${QT_VERSION_MAJOR}::Xml Qt${QT_VERSION_MAJOR}::PrintSupport Qt${QT_VERSION_MAJOR}::Test
 	)
-	foreach(scenario default remap conflict menus menu-conflict contexts incremental-conflict label-conflict reverse reverse-remap)
+	foreach(scenario default remap conflict menus menu-conflict contexts incremental-conflict label-conflict reverse reverse-remap fixed dialog-config incremental-config)
 		add_test(NAME shortcut-integration-${scenario} COMMAND shortcut-integration-test ${scenario})
 		set_tests_properties(shortcut-integration-${scenario} PROPERTIES
 			ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 20)

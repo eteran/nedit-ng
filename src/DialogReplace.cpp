@@ -1,6 +1,5 @@
 
 #include "DialogReplace.h"
-#include "Shortcuts.h"
 #include "DialogMultiReplace.h"
 #include "DocumentWidget.h"
 #include "MainWindow.h"
@@ -94,8 +93,6 @@ std::vector<DocumentWidget *> CollectWritableWindows() {
 DialogReplace::DialogReplace(MainWindow *window, DocumentWidget *document, Qt::WindowFlags f)
 	: Dialog(window, f), window_(window), document_(document) {
 	ui.setupUi(this);
-	Shortcuts::ApplyButton(ui.buttonReplace, QStringLiteral("replace_dialog"), QStringLiteral("replace"));
-	Shortcuts::ApplyButton(ui.buttonCancel, QStringLiteral("replace_dialog"), QStringLiteral("cancel"));
 	connectSlots();
 
 	ui.textFind->installEventFilter(this);
@@ -143,8 +140,8 @@ bool DialogReplace::eventFilter(QObject *obj, QEvent *ev) {
 		auto event = static_cast<QKeyEvent *>(ev);
 		int index  = window_->rHistIndex_;
 
-		const bool previous = Shortcuts::Matches(QStringLiteral("replace_dialog"), QStringLiteral("previous_history"), event);
-		const bool next = Shortcuts::Matches(QStringLiteral("replace_dialog"), QStringLiteral("next_history"), event);
+		const bool previous = event->key() == Qt::Key_Up;
+		const bool next = event->key() == Qt::Key_Down;
 		if (!previous && !next) {
 			return false;
 		}
@@ -192,8 +189,8 @@ bool DialogReplace::eventFilter(QObject *obj, QEvent *ev) {
 		auto event = static_cast<QKeyEvent *>(ev);
 		int index  = window_->rHistIndex_;
 
-		const bool previous = Shortcuts::Matches(QStringLiteral("replace_dialog"), QStringLiteral("previous_history"), event);
-		const bool next = Shortcuts::Matches(QStringLiteral("replace_dialog"), QStringLiteral("next_history"), event);
+		const bool previous = event->key() == Qt::Key_Up;
+		const bool next = event->key() == Qt::Key_Down;
 		if (!previous && !next) {
 			return false;
 		}

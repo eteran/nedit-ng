@@ -10,6 +10,12 @@
 
 class ShortcutConfig {
 public:
+	enum class Source {
+		Configurable,
+		Fixed,
+		External
+	};
+
 	struct Definition {
 		QString context;
 		QString command;
@@ -17,7 +23,7 @@ public:
 		QList<QKeySequence> defaults;
 		quint64 scopes; // Bitmask of focus scopes in which the binding can be active.
 		int maximumSequenceLength;
-		bool configurable = true;
+		Source source = Source::Configurable;
 	};
 
 	explicit ShortcutConfig(const QVector<Definition> &definitions);

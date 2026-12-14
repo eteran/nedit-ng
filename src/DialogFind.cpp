@@ -5,7 +5,6 @@
 #include "Preferences.h"
 #include "Regex.h"
 #include "Search.h"
-#include "Shortcuts.h"
 #include "Util/regex.h"
 
 #include <QClipboard>
@@ -22,8 +21,6 @@
 DialogFind::DialogFind(MainWindow *window, DocumentWidget *document, Qt::WindowFlags f)
 	: Dialog(window, f), window_(window), document_(document) {
 	ui.setupUi(this);
-	Shortcuts::ApplyButton(ui.buttonFind, QStringLiteral("find_dialog"), QStringLiteral("find"));
-	Shortcuts::ApplyButton(ui.buttonCancel, QStringLiteral("find_dialog"), QStringLiteral("cancel"));
 	connectSlots();
 
 	ui.textFind->installEventFilter(this);
@@ -65,8 +62,8 @@ bool DialogFind::eventFilter(QObject *obj, QEvent *ev) {
 		auto event = static_cast<QKeyEvent *>(ev);
 		int index  = window_->fHistIndex_;
 
-		const bool previous = Shortcuts::Matches(QStringLiteral("find_dialog"), QStringLiteral("previous_history"), event);
-		const bool next = Shortcuts::Matches(QStringLiteral("find_dialog"), QStringLiteral("next_history"), event);
+		const bool previous = event->key() == Qt::Key_Up;
+		const bool next = event->key() == Qt::Key_Down;
 		if (!previous && !next) {
 			return false;
 		}

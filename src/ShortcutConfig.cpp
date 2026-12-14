@@ -184,7 +184,11 @@ bool ShortcutConfig::load(const QString &filename, QString *error) {
 						*error = QStringLiteral("Unknown shortcut: %1").arg(key);
 						return false;
 					}
-					if (!it->definition.configurable) {
+					if (it->definition.source == Source::Fixed) {
+						*error = QStringLiteral("%1: this shortcut is fixed and cannot be configured").arg(key);
+						return false;
+					}
+					if (it->definition.source == Source::External) {
 						*error = QStringLiteral("%1: this shortcut is configured elsewhere").arg(key);
 						return false;
 					}
@@ -256,14 +260,14 @@ bool ShortcutConfig::replaceExternal(const QVector<Definition> &definitions, QSt
 	Q_ASSERT(error);
 	QMap<QString, Entry> candidate = entries_;
 	for (auto it = candidate.begin(); it != candidate.end();) {
-		if (!it->definition.configurable) {
+		if (it->definition.source == Source::External) {
 			it = candidate.erase(it);
 		} else {
 			++it;
 		}
 	}
 	for (const Definition &definition : definitions) {
-		Q_ASSERT(!definition.configurable);
+		Q_ASSERT(definition.source == Source::External);
 		const QString key = Key(definition.context, definition.command, definition.variant);
 		Q_ASSERT(!candidate.contains(key));
 		candidate.insert(key, {definition, definition.defaults});

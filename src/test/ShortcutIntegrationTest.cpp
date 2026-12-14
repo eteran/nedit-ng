@@ -1,4 +1,7 @@
+#include "DialogExecuteCommand.h"
+#include "DialogFilter.h"
 #include "DialogFind.h"
+#include "DialogReplace.h"
 #include "DocumentWidget.h"
 #include "ElidedLabel.h"
 #include "Main.h"
@@ -58,6 +61,10 @@ int main(int argc, char **argv) {
 	const bool incrementalConflict = app.arguments().contains(QStringLiteral("incremental-conflict"));
 	const bool labelConflict = app.arguments().contains(QStringLiteral("label-conflict"));
 	const bool conflict = app.arguments().contains(QStringLiteral("conflict")) || incrementalConflict || labelConflict;
+	const bool dialogConfig = app.arguments().contains(QStringLiteral("dialog-config"));
+	const bool incrementalConfig = app.arguments().contains(QStringLiteral("incremental-config"));
+	const bool invalidFixedConfig = dialogConfig || incrementalConfig;
+	const bool fixed = app.arguments().contains(QStringLiteral("fixed"));
 	const bool menus = app.arguments().contains(QStringLiteral("menus"));
 	const bool menuConflict = app.arguments().contains(QStringLiteral("menu-conflict"));
 	const bool reverse = app.arguments().contains(QStringLiteral("reverse"));
@@ -70,12 +77,10 @@ int main(int argc, char **argv) {
 		return 1;
 	}
 	if (conflict) {
-		QByteArray contents = "main_window:\n  find: [F8]\n";
-		if (incrementalConflict) {
-			contents += "incremental_search:\n  previous_history: [F8]\n";
-		} else if (labelConflict) {
+		QByteArray contents = incrementalConflict ? "main_window:\n  find: [Ctrl+Up]\n" : "main_window:\n  find: [F8]\n";
+		if (labelConflict) {
 			contents += "elided_label:\n  copy: [F8]\n";
-		} else {
+		} else if (!incrementalConflict) {
 			contents += "text_area:\n  forward_character: [F8]\n";
 		}
 		if (!Check(WriteConfig(directory.filePath(QStringLiteral("shortcuts.yaml")), contents),
@@ -83,24 +88,28 @@ int main(int argc, char **argv) {
 			return 1;
 		}
 	}
-	if (conflict || contexts) {
-		QTimer::singleShot(0, [&warningShown]() {
+	if (conflict || contexts || invalidFixedConfig) {
+		QTimer::singleShot(0, [&warningShown, dialogConfig, incrementalConfig]() {
 			if (auto message = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
-				warningShown = message->text().contains(QStringLiteral("conflict"));
+				const QString expected = dialogConfig ? QStringLiteral("Unknown context") :
+					incrementalConfig ? QStringLiteral("fixed") : QStringLiteral("conflict");
+				warningShown = message->text().contains(expected);
 				message->accept();
 			}
 		});
 	}
+	if (invalidFixedConfig) {
+		QByteArray contents = "main_window:\n  find: [F8]\n";
+		contents += dialogConfig ? "find_dialog:\n  find: [F7]\n" : "incremental_search:\n  cancel: [F7]\n";
+		if (!Check(WriteConfig(directory.filePath(QStringLiteral("shortcuts.yaml")), contents),
+				   "write invalid fixed shortcut override")) {
+			return 1;
+		}
+	}
 	if (contexts && !Check(WriteConfig(directory.filePath(QStringLiteral("shortcuts.yaml")),
 									   "text_area:\n  forward_character: [F6]\n"
-									   "incremental_search:\n  previous_history: [F6]\n"
 									   "elided_label:\n  copy: [F6]\n"),
 						   "write bindings for disjoint focus contexts")) {
-		return 1;
-	}
-	if (menuConflict && !Check(WriteConfig(directory.filePath(QStringLiteral("shortcuts.yaml")),
-										  "incremental_search:\n  previous_history: [F6]\n"),
-							   "write incremental search binding")) {
 		return 1;
 	}
 	if (reverseRemap && !Check(WriteConfig(directory.filePath(QStringLiteral("shortcuts.yaml")),
@@ -111,8 +120,7 @@ int main(int argc, char **argv) {
 	}
 	if (remap && !Check(WriteConfig(directory.filePath(QStringLiteral("shortcuts.yaml")),
 									"main_window:\n  find:\n    normal: [F8, F12]\n    inverse: [F9]\n  mark: [F2]\n  copy: []\n"
-									"text_area:\n  forward_character: [F6]\n  backward_character: []\n"
-									"find_dialog:\n  find: [F7]\n  cancel: [F5]\n  previous_history: [F11]\n"),
+									"text_area:\n  forward_character: [F6]\n  backward_character: []\n"),
 						"write remapped configuration")) {
 		return 1;
 	}
@@ -146,10 +154,14 @@ int main(int argc, char **argv) {
 		for (const MenuData &data : ShellMenuData) {
 			shell.push_back({data.item, nullptr});
 		}
-		MenuData conflictingItem;
-		conflictingItem.item.shortcut = QKeySequence(QStringLiteral("F6"));
-		shell.push_back(std::move(conflictingItem));
 		QString error;
+		if (!Check(Shortcuts::UpdateUserMenus(shell, MacroMenuData, BGMenuData, &error),
+				   "retain fixed keys after a user-menu update")) {
+			return 1;
+		}
+		MenuData conflictingItem;
+		conflictingItem.item.shortcut = QKeySequence(QStringLiteral("Ctrl+Up"));
+		shell.push_back(std::move(conflictingItem));
 		return Check(!Shortcuts::UpdateUserMenus(shell, MacroMenuData, BGMenuData, &error) &&
 						 error.contains(QStringLiteral("incremental_search")),
 					 "reject user-menu conflict with incremental search") ? 0 : 1;
@@ -159,6 +171,148 @@ int main(int argc, char **argv) {
 	TextArea *area = window->currentDocument()->firstPane();
 	area->setFocus();
 	QTest::qWait(100);
+
+	if (fixed) {
+		Search::SaveSearchHistory(QStringLiteral("needle"), QStringLiteral("replacement"), SearchType::Literal, false);
+		QTest::keyClick(area, Qt::Key_I, Qt::ControlModifier);
+		QLineEdit *incremental = window->findChild<QLineEdit *>(QStringLiteral("editIFind"));
+		if (!Check(incremental && incremental->hasFocus(), "focus incremental search")) {
+			return 1;
+		}
+		for (Qt::KeyboardModifiers modifiers : {Qt::KeyboardModifiers(Qt::ShiftModifier),
+											   Qt::KeyboardModifiers(Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier)}) {
+			QTest::keyClick(incremental, Qt::Key_Up, modifiers);
+			if (!Check(incremental->text() == QStringLiteral("needle"), "fixed incremental previous history")) {
+				return 1;
+			}
+			QTest::keyClick(incremental, Qt::Key_Down, modifiers);
+			if (!Check(incremental->text().isEmpty(), "fixed incremental next history")) {
+				return 1;
+			}
+		}
+		QTest::keyClick(incremental, Qt::Key_Escape, Qt::ShiftModifier);
+		if (!Check(!incremental->hasFocus(), "fixed incremental cancel with modifiers")) {
+			return 1;
+		}
+
+		const auto checkHistory = [](QLineEdit *input, const QString &value) {
+			if (!Check(input, "find history input")) {
+				return false;
+			}
+			input->setFocus();
+			QTest::qWait(50);
+			if (!Check(input->hasFocus(), "focus history input")) {
+				std::fprintf(stderr, "%s has no focus\n", qPrintable(input->objectName()));
+				return false;
+			}
+			for (Qt::KeyboardModifiers modifiers : {Qt::KeyboardModifiers(Qt::ShiftModifier),
+												   Qt::KeyboardModifiers(Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier)}) {
+				QTest::keyClick(input, Qt::Key_Up, modifiers);
+				if (!Check(input->text() == value, "fixed previous history with modifiers")) {
+					std::fprintf(stderr, "%s/%s: expected %s, got %s\n", input->window()->metaObject()->className(), qPrintable(input->objectName()),
+								 qPrintable(value), qPrintable(input->text()));
+					return false;
+				}
+				QTest::keyClick(input, Qt::Key_Down, modifiers);
+				if (!Check(input->text().isEmpty(), "fixed next history with modifiers")) {
+					return false;
+				}
+			}
+			return true;
+		};
+		DialogFilter filter(window);
+		filter.addHistoryItem(QStringLiteral("filter"));
+		filter.show();
+		filter.activateWindow();
+		QTest::qWait(50);
+		if (!checkHistory(filter.findChild<QLineEdit *>(QStringLiteral("textFilter")), QStringLiteral("filter"))) {
+			return 1;
+		}
+		filter.hide();
+
+		DialogExecuteCommand execute(window);
+		execute.addHistoryItem(QStringLiteral("command"));
+		execute.show();
+		execute.activateWindow();
+		QTest::qWait(50);
+		if (!checkHistory(execute.findChild<QLineEdit *>(QStringLiteral("textCommand")), QStringLiteral("command"))) {
+			return 1;
+		}
+		execute.hide();
+
+		window->action_Find_Dialog(window->currentDocument(), Direction::Forward, SearchType::Literal, true);
+		QTest::qWait(50);
+		DialogFind *findDialog = window->findChild<DialogFind *>();
+		if (!Check(findDialog, "open find dialog")) {
+			return 1;
+		}
+		QLineEdit *findInput = findDialog->findChild<QLineEdit *>(QStringLiteral("textFind"));
+		QPushButton *findButton = findDialog->findChild<QPushButton *>(QStringLiteral("buttonFind"));
+		if (!checkHistory(findInput, QStringLiteral("needle")) ||
+			!Check(findButton && findButton->shortcut() == QKeySequence(QStringLiteral("Return")), "fixed find Return")) {
+			return 1;
+		}
+		findInput->setText(QStringLiteral("needle"));
+		QObject::disconnect(findButton, nullptr, findDialog, nullptr);
+		QSignalSpy findClicks(findButton, &QPushButton::clicked);
+		QTest::keyClick(findInput, Qt::Key_Return);
+		QTest::qWait(150);
+		if (!Check(findClicks.count() == 1, "Return activates default find button")) {
+			return 1;
+		}
+		QTest::keyClick(findInput, Qt::Key_Enter);
+		QTest::qWait(150);
+		if (!Check(findClicks.count() == 2, "keypad Enter activates default find button")) {
+			return 1;
+		}
+		findButton->setEnabled(false);
+		QTest::keyClick(findInput, Qt::Key_Return);
+		if (!Check(findClicks.count() == 2, "disabled find button does not activate")) {
+			return 1;
+		}
+		QTest::keyClick(findInput, Qt::Key_Escape);
+		QTest::qWait(150);
+		if (!Check(!findDialog->isVisible(), "Escape closes find dialog")) {
+			return 1;
+		}
+
+		window->action_Replace_Dialog(window->currentDocument(), Direction::Forward, SearchType::Literal, true);
+		QTest::qWait(50);
+		DialogReplace *replaceDialog = window->findChild<DialogReplace *>();
+		if (!Check(replaceDialog, "open replace dialog")) {
+			return 1;
+		}
+		QLineEdit *replaceFind = replaceDialog->findChild<QLineEdit *>(QStringLiteral("textFind"));
+		QLineEdit *replaceInput = replaceDialog->findChild<QLineEdit *>(QStringLiteral("textReplace"));
+		QPushButton *replaceButton = replaceDialog->findChild<QPushButton *>(QStringLiteral("buttonReplace"));
+		if (!checkHistory(replaceFind, QStringLiteral("needle")) ||
+			!checkHistory(replaceInput, QStringLiteral("replacement")) ||
+			!Check(replaceButton && replaceButton->shortcut() == QKeySequence(QStringLiteral("Return")), "fixed replace Return")) {
+			return 1;
+		}
+		replaceFind->setText(QStringLiteral("needle"));
+		QObject::disconnect(replaceButton, nullptr, replaceDialog, nullptr);
+		QSignalSpy replaceClicks(replaceButton, &QPushButton::clicked);
+		replaceFind->setFocus();
+		QTest::keyClick(replaceFind, Qt::Key_Return);
+		QTest::qWait(150);
+		if (!Check(replaceClicks.count() == 1, "Return activates default replace button")) {
+			return 1;
+		}
+		QTest::keyClick(replaceFind, Qt::Key_Enter);
+		QTest::qWait(150);
+		if (!Check(replaceClicks.count() == 2, "keypad Enter activates default replace button")) {
+			return 1;
+		}
+		replaceButton->setEnabled(false);
+		QTest::keyClick(replaceFind, Qt::Key_Return);
+		if (!Check(replaceClicks.count() == 2, "disabled replace button does not activate")) {
+			return 1;
+		}
+		QTest::keyClick(replaceFind, Qt::Key_Escape);
+		QTest::qWait(150);
+		return Check(!replaceDialog->isVisible(), "Escape closes replace dialog") ? 0 : 1;
+	}
 
 	if (contexts) {
 		if (!Check(!warningShown, "accept bindings in disjoint focus contexts")) {
@@ -192,7 +346,7 @@ int main(int argc, char **argv) {
 		if (!Check(input && input->hasFocus(), "focus incremental search")) {
 			return 1;
 		}
-		QTest::keyClick(input, Qt::Key_F6);
+		QTest::keyClick(input, Qt::Key_Up);
 		if (!Check(input->text() == QStringLiteral("abc"), "dispatch shared key in incremental search")) {
 			return 1;
 		}
@@ -264,7 +418,7 @@ int main(int argc, char **argv) {
 	QAction *find = window->findChild<QAction *>(QStringLiteral("action_Find"));
 	const QKeySequence expected = QKeySequence::fromString(remap ? QStringLiteral("F8") : QStringLiteral("Ctrl+F"));
 	if (!Check(find && find->shortcut() == expected, "apply find shortcut") ||
-		!Check(!conflict || warningShown, "warn and retain defaults after conflict")) {
+		!Check(!(conflict || invalidFixedConfig) || warningShown, "warn and retain defaults after invalid configuration")) {
 		return 1;
 	}
 	{
@@ -349,22 +503,18 @@ int main(int argc, char **argv) {
 	QTest::qWait(50);
 	QPushButton *button = dialog->findChild<QPushButton *>(QStringLiteral("buttonFind"));
 	QLineEdit *input = dialog->findChild<QLineEdit *>(QStringLiteral("textFind"));
-	if (!Check(button && input && button->shortcut() == QKeySequence(QStringLiteral("F7")),
-			   "apply dialog button shortcut")) {
+	if (!Check(button && input && button->shortcut() == QKeySequence(QStringLiteral("Return")),
+			   "preserve dialog button shortcut")) {
 		return 1;
 	}
 	Search::SaveSearchHistory(QStringLiteral("needle"), QString(), SearchType::Literal, false);
 	input->setFocus();
 	input->setText(QStringLiteral("unchanged"));
-	QTest::keyClick(input, Qt::Key_Up);
-	if (!Check(input->text() == QStringLiteral("unchanged"), "remove old history binding")) {
+	QTest::keyClick(input, Qt::Key_Up, Qt::ShiftModifier);
+	if (!Check(input->text() == QStringLiteral("needle"), "activate fixed history binding with modifiers")) {
 		return 1;
 	}
-	QTest::keyClick(input, Qt::Key_F11);
-	if (!Check(input->text() == QStringLiteral("needle"), "activate remapped history binding")) {
-		return 1;
-	}
-	QTest::keyClick(input, Qt::Key_F5);
+	QTest::keyClick(input, Qt::Key_Escape);
 	QTest::qWait(150);
-	return Check(!dialog->isVisible(), "activate remapped cancel button") ? 0 : 1;
+	return Check(!dialog->isVisible(), "activate fixed cancel button") ? 0 : 1;
 }

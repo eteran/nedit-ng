@@ -43,6 +43,7 @@ int main(int argc, char **argv) {
 	const QString move = QStringLiteral("move");
 	const QString close = QStringLiteral("close");
 	const QString mark = QStringLiteral("mark");
+	const QString fixed = QStringLiteral("fixed");
 	const QVector<ShortcutConfig::Definition> definitions = {
 		{main, find, normal, {Sequence("Ctrl+F")}, 1, 1},
 		{main, find, inverse, {Sequence("Ctrl+Shift+F")}, 1, 1},
@@ -51,6 +52,7 @@ int main(int argc, char **argv) {
 		{main, mark, normal, {Sequence("Alt+M, A")}, 1, 2},
 		{main, QStringLiteral("chord"), normal, {}, 1, 4},
 		{main, QStringLiteral("existing_overlap"), normal, {Sequence("Right")}, 1, 1},
+		{main, fixed, normal, {Sequence("F10")}, 1, 1, ShortcutConfig::Source::Fixed},
 	};
 	ShortcutConfig config(definitions);
 	QString error;
@@ -87,6 +89,10 @@ int main(int argc, char **argv) {
 	ok &= reject("main_window:\n  find:\n    normal: [F4]\n    normal: [F5]\n", "reject duplicate variant");
 	ok &= reject("main_window:\n  find: [Right]\n", "reject conflict with default");
 	ok &= reject("main_window:\n  find: [Alt+M]\n", "reject overlapping chord prefix");
+	ok &= reject("main_window:\n  find: [F4]\n  fixed: [F5]\n", "reject fixed shortcut override");
+	ok &= Check(error.contains(QStringLiteral("fixed and cannot be configured")), "report fixed shortcut");
+	ok &= reject("main_window:\n  fixed: []\n", "reject unbinding fixed shortcut");
+	ok &= reject("main_window:\n  find: [F10]\n", "reject conflict with fixed shortcut");
 	ok &= reject("main_window: [\n", "reject malformed YAML");
 	ok &= reject("main_window:\n  find: [F4]\n---\nmain_window:\n  find: [F5]\n", "reject multiple YAML documents");
 	ok &= Check(Write(path, "main_window:\n  find: ['Ctrl+,']\n"), "write comma shortcut");
@@ -109,9 +115,13 @@ int main(int argc, char **argv) {
 	ok &= Check(config.bindings(main, find, inverse) == QList<QKeySequence>{Sequence("Ctrl+Shift+F")}, "empty file resets overrides");
 	const QString user = QStringLiteral("user_menu");
 	QVector<ShortcutConfig::Definition> external = {
-		{user, QStringLiteral("shell_0"), normal, {Sequence("F7")}, 1, 1, false}
+		{user, QStringLiteral("shell_0"), normal, {Sequence("F7")}, 1, 1, ShortcutConfig::Source::External}
 	};
 	ok &= Check(config.replaceExternal(external, &error), "install user menu shortcut");
+	ok &= Check(config.bindings(main, fixed) == QList<QKeySequence>{Sequence("F10")}, "retain fixed shortcut after user menu update");
+	external[0].defaults = {Sequence("F10")};
+	ok &= Check(!config.replaceExternal(external, &error) && error.contains(QStringLiteral("fixed")),
+				"reject user menu conflict with retained fixed shortcut");
 	external[0].defaults = {Sequence("Ctrl+F")};
 	ok &= Check(!config.replaceExternal(external, &error) && !error.isEmpty(), "reject conflicting user menu edit");
 	ok &= Check(config.bindings(user, QStringLiteral("shell_0")) == QList<QKeySequence>{Sequence("F7")}, "rejected edit keeps previous menu shortcut");
