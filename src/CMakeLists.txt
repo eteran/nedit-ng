@@ -302,7 +302,11 @@ if(TARGET Qt${QT_VERSION_MAJOR}::Test)
 		test/ShortcutIntegrationTest.cpp
 		"$<FILTER:$<TARGET_OBJECTS:nedit-ng>,EXCLUDE,[/\\\\]nedit\\.cpp\\.(o|obj)$>"
 	)
-	target_include_directories(shortcut-integration-test PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/nedit-ng_autogen/include")
+	add_dependencies(shortcut-integration-test nedit-ng)
+	target_include_directories(shortcut-integration-test PRIVATE
+		"${CMAKE_CURRENT_BINARY_DIR}/nedit-ng_autogen/include"
+		"${CMAKE_CURRENT_BINARY_DIR}/nedit-ng_autogen/include_$<CONFIG>"
+	)
 	target_link_libraries(shortcut-integration-test PRIVATE
 		Util Regex Settings Interpreter GSL yaml-cpp
 		Qt${QT_VERSION_MAJOR}::Widgets Qt${QT_VERSION_MAJOR}::Network
