@@ -12,6 +12,7 @@
 DialogFilter::DialogFilter(QWidget *parent, Qt::WindowFlags f)
 	: Dialog(parent, f) {
 	ui.setupUi(this);
+	ui.textFilter->installEventFilter(this);
 
 	Dialog::shrinkToFit(this);
 
@@ -27,30 +28,31 @@ DialogFilter::DialogFilter(QWidget *parent, Qt::WindowFlags f)
  *
  * @param event The key event that was pressed.
  */
-void DialogFilter::keyPressEvent(QKeyEvent *event) {
-	if (ui.textFilter->hasFocus()) {
+bool DialogFilter::eventFilter(QObject *object, QEvent *ev) {
+	if (object == ui.textFilter && ev->type() == QEvent::KeyPress) {
+		auto event = static_cast<QKeyEvent *>(ev);
 		int index = historyIndex_;
 
-		// only process up and down arrow keys
-		if (event->key() != Qt::Key_Up && event->key() != Qt::Key_Down) {
-			QDialog::keyPressEvent(event);
-			return;
+		const bool previous = event->key() == Qt::Key_Up;
+		const bool next = event->key() == Qt::Key_Down;
+		if (!previous && !next) {
+			return false;
 		}
 
-		// increment or decrement the index depending on which arrow was pressed
-		index += (event->key() == Qt::Key_Up) ? 1 : -1;
+		index += previous ? 1 : -1;
 
 		// if the index is out of range, beep and return
 		if (index < 0 || index >= history_.size()) {
 			QApplication::beep();
-			return;
+			return true;
 		}
 
 		ui.textFilter->setText(history_[index]);
 		historyIndex_ = index;
+		return true;
 	}
 
-	QDialog::keyPressEvent(event);
+	return Dialog::eventFilter(object, ev);
 }
 
 /**

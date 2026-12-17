@@ -10,17 +10,22 @@
 #include "LineNumberArea.h"
 #include "Preferences.h"
 #include "RangesetTable.h"
+#include "Shortcuts.h"
 #include "SmartIndentEvent.h"
 #include "TextAreaMimeData.h"
 #include "TextBuffer.h"
 #include "TextEditEvent.h"
+#include "Util/QtHelper.h"
 #include "Util/algorithm.h"
 #include "X11Colors.h"
 
+#include <QAction>
 #include <QApplication>
 #include <QClipboard>
+#include <QCoreApplication>
 #include <QFocusEvent>
 #include <QFontDatabase>
+#include <QKeySequence>
 #include <QMenu>
 #include <QMessageBox>
 #include <QMimeData>
@@ -32,6 +37,7 @@
 #include <QResizeEvent>
 #include <QScreen>
 #include <QScrollBar>
+#include <QSet>
 #include <QShortcut>
 #include <QTimer>
 #include <QtDebug>
@@ -39,6 +45,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <vector>
 
 #include <gsl/gsl_util>
 
@@ -361,163 +368,256 @@ bool IsModifier(QKeyEvent *e) {
 	}
 }
 
-// I'd prefer to be able to use something like tr("Ctrl+PageUp") for the key + modifiers
+/**
+ * @brief A key binding. Sequences are loaded through `QCoreApplication::translate`,
+ * so they can be overridden by translations.
+ */
 struct InputHandler {
 	using handler_type = void (TextArea::*)(TextArea::EventFlags flags);
 
-	Qt::Key key;
-	Qt::KeyboardModifiers modifiers;
+	QKeySequence sequence;
 	handler_type handler;
 	TextArea::EventFlags flags; // flags to pass to the handler
 };
 
-// NOTE(eteran): a nullptr handler just means "beep"
-constexpr InputHandler InputHandlers[] = {
+Q_DECLARE_NAMESPACE_TR(TextArea)
 
-	// Keyboard zoom support
-	{Qt::Key_Equal, Qt::ControlModifier, &TextArea::zoomInAP, TextArea::NoneFlag},  // zoom-in()
-	{Qt::Key_Minus, Qt::ControlModifier, &TextArea::zoomOutAP, TextArea::NoneFlag}, // zoom-out()
+/**
+ * @brief Get the table of key bindings, built on first use so that translations are available.
+ *
+ * NOTE(eteran): a nullptr handler just means "beep"
+ */
+const std::vector<InputHandler> &InputHandlers() {
+	static const std::vector<InputHandler> handlers = {
 
-	{Qt::Key_PageUp, Qt::ControlModifier, &TextArea::previousDocumentAP, TextArea::NoneFlag},                                                      // previous-document()
-	{Qt::Key_PageDown, Qt::ControlModifier, &TextArea::nextDocumentAP, TextArea::NoneFlag},                                                        // next-document()
-	{Qt::Key_PageUp, Qt::ShiftModifier | Qt::AltModifier, &TextArea::previousPageAP, TextArea::ExtendFlag | TextArea::RectFlag},                   // previous-page(extend, rect)
-	{Qt::Key_PageUp, Qt::ShiftModifier | Qt::MetaModifier, &TextArea::previousPageAP, TextArea::ExtendFlag | TextArea::RectFlag},                  // previous-page(extend, rect)
-	{Qt::Key_PageUp, Qt::ShiftModifier, &TextArea::previousPageAP, TextArea::ExtendFlag},                                                          // previous-page(extend)
-	{Qt::Key_PageUp, Qt::NoModifier, &TextArea::previousPageAP, TextArea::NoneFlag},                                                               // previous-page()
-	{Qt::Key_PageDown, Qt::ShiftModifier | Qt::AltModifier, &TextArea::nextPageAP, TextArea::ExtendFlag | TextArea::RectFlag},                     // next-page(extend, rect)
-	{Qt::Key_PageDown, Qt::ShiftModifier | Qt::MetaModifier, &TextArea::nextPageAP, TextArea::ExtendFlag | TextArea::RectFlag},                    // next-page(extend, rect)
-	{Qt::Key_PageDown, Qt::ShiftModifier, &TextArea::nextPageAP, TextArea::ExtendFlag},                                                            // next-page(extend)
-	{Qt::Key_PageDown, Qt::NoModifier, &TextArea::nextPageAP, TextArea::NoneFlag},                                                                 // next-page()
-	{Qt::Key_PageUp, Qt::ControlModifier | Qt::ShiftModifier | Qt::AltModifier, &TextArea::pageLeftAP, TextArea::ExtendFlag | TextArea::RectFlag}, // page-left(extent, rect);
-	{Qt::Key_PageUp, Qt::ControlModifier | Qt::MetaModifier | Qt::AltModifier, &TextArea::pageLeftAP, TextArea::ExtendFlag | TextArea::RectFlag},  // page-left(extent, rect);
-	{Qt::Key_PageUp, Qt::ControlModifier | Qt::ShiftModifier, &TextArea::pageLeftAP, TextArea::ExtendFlag},                                        // page-left(extent);
-#if 0                                                                                                                                              // NOTE(eteran): no page left/right on most keyboards, so conflict here :-/
-	{ Qt::Key_PageUp,    Qt::ControlModifier,                                                               &TextArea::pageLeftAP,                       TextArea::NoneFlag }, // page-left()
-	{ Qt::Key_PageDown,  Qt::ControlModifier,                                                               &TextArea::pageRightAP,                      TextArea::NoneFlag }, // page-right()
-#endif
-	{Qt::Key_PageDown, Qt::ControlModifier | Qt::ShiftModifier | Qt::AltModifier, &TextArea::pageRightAP, TextArea::ExtendFlag | TextArea::RectFlag},     // page-right(extent, rect);
-	{Qt::Key_PageDown, Qt::ControlModifier | Qt::MetaModifier | Qt::AltModifier, &TextArea::pageRightAP, TextArea::ExtendFlag | TextArea::RectFlag},      // page-right(extent, rect);
-	{Qt::Key_PageDown, Qt::ControlModifier | Qt::ShiftModifier, &TextArea::pageRightAP, TextArea::ExtendFlag},                                            // page-right(extent);
-	{Qt::Key_Up, Qt::AltModifier | Qt::ShiftModifier, &TextArea::processShiftUpAP, TextArea::RectFlag},                                                   // process-shift-up(rect)
-	{Qt::Key_Up, Qt::MetaModifier | Qt::ShiftModifier, &TextArea::processShiftUpAP, TextArea::RectFlag},                                                  // process-shift-up(rect)
-	{Qt::Key_Down, Qt::AltModifier | Qt::ShiftModifier, &TextArea::processShiftDownAP, TextArea::RectFlag},                                               // process-shift-down(rect)
-	{Qt::Key_Down, Qt::MetaModifier | Qt::ShiftModifier, &TextArea::processShiftDownAP, TextArea::RectFlag},                                              // process-shift-down(rect)
-	{Qt::Key_Up, Qt::ControlModifier | Qt::AltModifier | Qt::ShiftModifier, &TextArea::backwardParagraphAP, TextArea::ExtendFlag | TextArea::RectFlag},   // backward-paragraph(extent, rect)
-	{Qt::Key_Up, Qt::ControlModifier | Qt::MetaModifier | Qt::ShiftModifier, &TextArea::backwardParagraphAP, TextArea::ExtendFlag | TextArea::RectFlag},  // backward-paragraph(extend, rect)
-	{Qt::Key_Up, Qt::ControlModifier | Qt::ShiftModifier, &TextArea::backwardParagraphAP, TextArea::ExtendFlag},                                          // backward-paragraph(extend)
-	{Qt::Key_Down, Qt::ControlModifier | Qt::AltModifier | Qt::ShiftModifier, &TextArea::forwardParagraphAP, TextArea::ExtendFlag | TextArea::RectFlag},  // forward-paragraph(extent, rect)
-	{Qt::Key_Down, Qt::ControlModifier | Qt::MetaModifier | Qt::ShiftModifier, &TextArea::forwardParagraphAP, TextArea::ExtendFlag | TextArea::RectFlag}, // forward-paragraph(extend, rect)
-	{Qt::Key_Down, Qt::ControlModifier | Qt::ShiftModifier, &TextArea::forwardParagraphAP, TextArea::ExtendFlag},                                         // forward-paragraph(extend)
-	{Qt::Key_Right, Qt::ControlModifier | Qt::AltModifier | Qt::ShiftModifier, &TextArea::forwardWordAP, TextArea::ExtendFlag | TextArea::RectFlag},      // forward-word(extend, rect)
-	{Qt::Key_Right, Qt::ControlModifier | Qt::MetaModifier | Qt::ShiftModifier, &TextArea::forwardWordAP, TextArea::ExtendFlag | TextArea::RectFlag},     // forward-word(extend, rect)
-	{Qt::Key_Right, Qt::AltModifier | Qt::ShiftModifier, &TextArea::keySelectAP, TextArea::RightFlag | TextArea::RectFlag},                               // key-select(right, rect)
-	{Qt::Key_Right, Qt::MetaModifier | Qt::ShiftModifier, &TextArea::keySelectAP, TextArea::RightFlag | TextArea::RectFlag},                              // key-select(right, rect)
-	{Qt::Key_Right, Qt::ControlModifier | Qt::ShiftModifier, &TextArea::forwardWordAP, TextArea::ExtendFlag},                                             // forward-word(extend)
-	{Qt::Key_Left, Qt::ControlModifier | Qt::AltModifier | Qt::ShiftModifier, &TextArea::backwardWordAP, TextArea::ExtendFlag | TextArea::RectFlag},      // backward-word(extend, rect)
-	{Qt::Key_Left, Qt::ControlModifier | Qt::MetaModifier | Qt::ShiftModifier, &TextArea::backwardWordAP, TextArea::ExtendFlag | TextArea::RectFlag},     // backward-word(extend, rect)
-	{Qt::Key_Left, Qt::AltModifier | Qt::ShiftModifier, &TextArea::keySelectAP, TextArea::LeftFlag | TextArea::RectFlag},                                 // key-select(left, rect)
-	{Qt::Key_Left, Qt::MetaModifier | Qt::ShiftModifier, &TextArea::keySelectAP, TextArea::LeftFlag | TextArea::RectFlag},                                // key-select(left, rect)
-	{Qt::Key_Left, Qt::ControlModifier | Qt::ShiftModifier, &TextArea::backwardWordAP, TextArea::ExtendFlag},                                             // backward-word(extend)
-#if defined(Q_OS_MACOS)
-	{Qt::Key_Up, Qt::AltModifier | Qt::ShiftModifier | Qt::KeypadModifier, &TextArea::processShiftUpAP, TextArea::RectFlag},                                                   // process-shift-up(rect)
-	{Qt::Key_Up, Qt::MetaModifier | Qt::ShiftModifier | Qt::KeypadModifier, &TextArea::processShiftUpAP, TextArea::RectFlag},                                                  // process-shift-up(rect)
-	{Qt::Key_Down, Qt::AltModifier | Qt::ShiftModifier | Qt::KeypadModifier, &TextArea::processShiftDownAP, TextArea::RectFlag},                                               // process-shift-down(rect)
-	{Qt::Key_Down, Qt::MetaModifier | Qt::ShiftModifier | Qt::KeypadModifier, &TextArea::processShiftDownAP, TextArea::RectFlag},                                              // process-shift-down(rect)
-	{Qt::Key_Up, Qt::ControlModifier | Qt::AltModifier | Qt::ShiftModifier | Qt::KeypadModifier, &TextArea::backwardParagraphAP, TextArea::ExtendFlag | TextArea::RectFlag},   // backward-paragraph(extent, rect)
-	{Qt::Key_Up, Qt::ControlModifier | Qt::MetaModifier | Qt::ShiftModifier | Qt::KeypadModifier, &TextArea::backwardParagraphAP, TextArea::ExtendFlag | TextArea::RectFlag},  // backward-paragraph(extend, rect)
-	{Qt::Key_Up, Qt::ControlModifier | Qt::ShiftModifier | Qt::KeypadModifier, &TextArea::backwardParagraphAP, TextArea::ExtendFlag},                                          // backward-paragraph(extend)
-	{Qt::Key_Down, Qt::ControlModifier | Qt::AltModifier | Qt::ShiftModifier | Qt::KeypadModifier, &TextArea::forwardParagraphAP, TextArea::ExtendFlag | TextArea::RectFlag},  // forward-paragraph(extent, rect)
-	{Qt::Key_Down, Qt::ControlModifier | Qt::MetaModifier | Qt::ShiftModifier | Qt::KeypadModifier, &TextArea::forwardParagraphAP, TextArea::ExtendFlag | TextArea::RectFlag}, // forward-paragraph(extend, rect)
-	{Qt::Key_Down, Qt::ControlModifier | Qt::ShiftModifier | Qt::KeypadModifier, &TextArea::forwardParagraphAP, TextArea::ExtendFlag},                                         // forward-paragraph(extend)
-	{Qt::Key_Right, Qt::ControlModifier | Qt::AltModifier | Qt::ShiftModifier | Qt::KeypadModifier, &TextArea::forwardWordAP, TextArea::ExtendFlag | TextArea::RectFlag},      // forward-word(extend, rect)
-	{Qt::Key_Right, Qt::ControlModifier | Qt::MetaModifier | Qt::ShiftModifier | Qt::KeypadModifier, &TextArea::forwardWordAP, TextArea::ExtendFlag | TextArea::RectFlag},     // forward-word(extend, rect)
-	{Qt::Key_Right, Qt::AltModifier | Qt::ShiftModifier | Qt::KeypadModifier, &TextArea::keySelectAP, TextArea::RightFlag | TextArea::RectFlag},                               // key-select(right, rect)
-	{Qt::Key_Right, Qt::MetaModifier | Qt::ShiftModifier | Qt::KeypadModifier, &TextArea::keySelectAP, TextArea::RightFlag | TextArea::RectFlag},                              // key-select(right, rect)
-	{Qt::Key_Right, Qt::ControlModifier | Qt::ShiftModifier | Qt::KeypadModifier, &TextArea::forwardWordAP, TextArea::ExtendFlag},                                             // forward-word(extend)
-	{Qt::Key_Left, Qt::ControlModifier | Qt::AltModifier | Qt::ShiftModifier | Qt::KeypadModifier, &TextArea::backwardWordAP, TextArea::ExtendFlag | TextArea::RectFlag},      // backward-word(extend, rect)
-	{Qt::Key_Left, Qt::ControlModifier | Qt::MetaModifier | Qt::ShiftModifier | Qt::KeypadModifier, &TextArea::backwardWordAP, TextArea::ExtendFlag | TextArea::RectFlag},     // backward-word(extend, rect)
-	{Qt::Key_Left, Qt::AltModifier | Qt::ShiftModifier | Qt::KeypadModifier, &TextArea::keySelectAP, TextArea::LeftFlag | TextArea::RectFlag},                                 // key-select(left, rect)
-	{Qt::Key_Left, Qt::MetaModifier | Qt::ShiftModifier | Qt::KeypadModifier, &TextArea::keySelectAP, TextArea::LeftFlag | TextArea::RectFlag},                                // key-select(left, rect)
-	{Qt::Key_Left, Qt::ControlModifier | Qt::ShiftModifier | Qt::KeypadModifier, &TextArea::backwardWordAP, TextArea::ExtendFlag},                                             // backward-word(extend)
-#endif
-	{Qt::Key_End, Qt::AltModifier | Qt::ShiftModifier, &TextArea::endOfLine, TextArea::ExtendFlag | TextArea::RectFlag},                                 // end-of-line(extend, rect)
-	{Qt::Key_End, Qt::MetaModifier | Qt::ShiftModifier, &TextArea::endOfLine, TextArea::ExtendFlag | TextArea::RectFlag},                                // end-of-line(extend, rect)
-	{Qt::Key_End, Qt::ShiftModifier, &TextArea::endOfLine, TextArea::ExtendFlag},                                                                        // end-of-line(extend)
-	{Qt::Key_End, Qt::ControlModifier | Qt::AltModifier | Qt::ShiftModifier, &TextArea::endOfFileAP, TextArea::ExtendFlag | TextArea::RectFlag},         // end-of-file(extend, rect)
-	{Qt::Key_End, Qt::ControlModifier | Qt::MetaModifier | Qt::ShiftModifier, &TextArea::endOfFileAP, TextArea::ExtendFlag | TextArea::RectFlag},        // end-of-file(extend, rect)
-	{Qt::Key_End, Qt::ControlModifier | Qt::ShiftModifier, &TextArea::endOfFileAP, TextArea::ExtendFlag},                                                // end-of-file(extend)
-	{Qt::Key_Home, Qt::AltModifier | Qt::ShiftModifier, &TextArea::beginningOfLine, TextArea::ExtendFlag | TextArea::RectFlag},                          // beginning-of-line(extend, rect)
-	{Qt::Key_Home, Qt::MetaModifier | Qt::ShiftModifier, &TextArea::beginningOfLine, TextArea::ExtendFlag | TextArea::RectFlag},                         // beginning-of-line(extend, rect)
-	{Qt::Key_Home, Qt::ShiftModifier, &TextArea::beginningOfLine, TextArea::ExtendFlag},                                                                 // beginning-of-line(extend)
-	{Qt::Key_Home, Qt::ControlModifier | Qt::AltModifier | Qt::ShiftModifier, &TextArea::beginningOfFileAP, TextArea::ExtendFlag | TextArea::RectFlag},  // beginning-of-file(extend, rect)
-	{Qt::Key_Home, Qt::ControlModifier | Qt::MetaModifier | Qt::ShiftModifier, &TextArea::beginningOfFileAP, TextArea::ExtendFlag | TextArea::RectFlag}, // beginning-of-file(extend, rect)
-	{Qt::Key_Home, Qt::ControlModifier | Qt::ShiftModifier, &TextArea::beginningOfFileAP, TextArea::ExtendFlag},                                         // beginning-of-file(extend)
-	{Qt::Key_Insert, Qt::ControlModifier | Qt::AltModifier | Qt::ShiftModifier, &TextArea::copyPrimaryAP, TextArea::RectFlag},                           // copy-primary(rect)
-	{Qt::Key_Insert, Qt::ControlModifier | Qt::MetaModifier | Qt::ShiftModifier, &TextArea::copyPrimaryAP, TextArea::RectFlag},                          // copy-primary(rect)
-	{Qt::Key_Delete, Qt::ControlModifier | Qt::AltModifier | Qt::ShiftModifier, &TextArea::cutPrimaryAP, TextArea::RectFlag},                            // cut-primary(rect)
-	{Qt::Key_Delete, Qt::ControlModifier | Qt::MetaModifier | Qt::ShiftModifier, &TextArea::cutPrimaryAP, TextArea::RectFlag},                           // cut-primary(rect)
-	{Qt::Key_Space, Qt::ControlModifier | Qt::ShiftModifier, &TextArea::keySelectAP, TextArea::NoneFlag},                                                // key-select()
-	{Qt::Key_Space, Qt::ControlModifier | Qt::AltModifier | Qt::ShiftModifier, &TextArea::keySelectAP, TextArea::RectFlag},                              // key-select(rect)
-	{Qt::Key_Space, Qt::ControlModifier | Qt::MetaModifier | Qt::ShiftModifier, &TextArea::keySelectAP, TextArea::RectFlag},                             // key-select(rect)
-	{Qt::Key_Delete, Qt::ControlModifier | Qt::ShiftModifier, &TextArea::cutPrimaryAP, TextArea::NoneFlag},                                              // cut-primary()
-	{Qt::Key_Delete, Qt::ControlModifier, &TextArea::deleteToEndOfLineAP, TextArea::NoneFlag},                                                           // delete-to-end-of-line()
-	{Qt::Key_U, Qt::ControlModifier, &TextArea::deleteToStartOfLineAP, TextArea::NoneFlag},                                                              // delete-to-start-of-line()
-	{Qt::Key_Slash, Qt::ControlModifier, &TextArea::selectAllAP, TextArea::NoneFlag},                                                                    // select-all()
-	{Qt::Key_Backslash, Qt::ControlModifier, &TextArea::deselectAllAP, TextArea::NoneFlag},                                                              // deselect-all()
-	{Qt::Key_Tab, Qt::NoModifier, &TextArea::processTabAP, TextArea::NoneFlag},                                                                          // process-tab()
-	{Qt::Key_Right, Qt::NoModifier, &TextArea::forwardCharacter, TextArea::NoneFlag},                                                                    // forward-character()
-	{Qt::Key_Left, Qt::NoModifier, &TextArea::backwardCharacter, TextArea::NoneFlag},                                                                    // backward-character()
-	{Qt::Key_Up, Qt::NoModifier, &TextArea::processUp, TextArea::NoneFlag},                                                                              // process-up()
-	{Qt::Key_Down, Qt::NoModifier, &TextArea::processDown, TextArea::NoneFlag},                                                                          // process-down()
-#if defined(Q_OS_MACOS)
-	{Qt::Key_Right, Qt::KeypadModifier, &TextArea::forwardCharacter, TextArea::NoneFlag}, // forward-character()
-	{Qt::Key_Left, Qt::KeypadModifier, &TextArea::backwardCharacter, TextArea::NoneFlag}, // backward-character()
-	{Qt::Key_Up, Qt::KeypadModifier, &TextArea::processUp, TextArea::NoneFlag},           // process-up()
-	{Qt::Key_Down, Qt::KeypadModifier, &TextArea::processDown, TextArea::NoneFlag},       // process-down()
-#endif
-	{Qt::Key_Return, Qt::NoModifier, &TextArea::newline, TextArea::NoneFlag},                                        // newline()
-	{Qt::Key_Enter, Qt::KeypadModifier, &TextArea::newline, TextArea::NoneFlag},                                     // newline()
-	{Qt::Key_Backspace, Qt::NoModifier, &TextArea::deletePreviousCharacter, TextArea::NoneFlag},                     // delete-previous-character()
-	{Qt::Key_Backspace, Qt::ShiftModifier, &TextArea::deletePreviousCharacter, TextArea::NoneFlag},                  // delete-previous-character()
-	{Qt::Key_Backspace, Qt::ControlModifier | Qt::ShiftModifier, &TextArea::deletePreviousWord, TextArea::NoneFlag}, // delete-previous-word()
-	{Qt::Key_Escape, Qt::NoModifier, &TextArea::processCancel, TextArea::NoneFlag},                                  // process-cancel()
-	{Qt::Key_Return, Qt::ControlModifier, &TextArea::newlineAndIndentAP, TextArea::NoneFlag},                        // newline-and-indent()
-	{Qt::Key_Enter, Qt::KeypadModifier | Qt::ControlModifier, &TextArea::newlineAndIndentAP, TextArea::NoneFlag},    // newline-and-indent()
-	{Qt::Key_Return, Qt::ShiftModifier, &TextArea::newlineNoIndentAP, TextArea::NoneFlag},                           // newline-no-indent()
-	{Qt::Key_Enter, Qt::KeypadModifier | Qt::ShiftModifier, &TextArea::newlineNoIndentAP, TextArea::NoneFlag},       // newline-no-indent()
-	{Qt::Key_Home, Qt::NoModifier, &TextArea::beginningOfLine, TextArea::NoneFlag},                                  // process-home()
-	{Qt::Key_Backspace, Qt::ControlModifier, &TextArea::deletePreviousWord, TextArea::NoneFlag},                     // delete-previous-word()
-	{Qt::Key_End, Qt::NoModifier, &TextArea::endOfLine, TextArea::NoneFlag},                                         // end-of-line()
-	{Qt::Key_Delete, Qt::NoModifier, &TextArea::deleteNextCharacter, TextArea::NoneFlag},                            // delete-next-character()
-	{Qt::Key_Insert, Qt::NoModifier, &TextArea::toggleOverstrike, TextArea::NoneFlag},                               // toggle-overstrike()
-	{Qt::Key_Up, Qt::ShiftModifier, &TextArea::processShiftUpAP, TextArea::NoneFlag},                                // process-shift-up()
-	{Qt::Key_Down, Qt::ShiftModifier, &TextArea::processShiftDownAP, TextArea::NoneFlag},                            // process-shift-down()
-	{Qt::Key_Left, Qt::ShiftModifier, &TextArea::keySelectAP, TextArea::LeftFlag},                                   // key-select(left)
-	{Qt::Key_Right, Qt::ShiftModifier, &TextArea::keySelectAP, TextArea::RightFlag},                                 // key-select(right)
-#if defined(Q_OS_MACOS)
-	{Qt::Key_Up, Qt::ShiftModifier | Qt::KeypadModifier, &TextArea::processShiftUpAP, TextArea::NoneFlag},     // process-shift-up()
-	{Qt::Key_Down, Qt::ShiftModifier | Qt::KeypadModifier, &TextArea::processShiftDownAP, TextArea::NoneFlag}, // process-shift-down()
-	{Qt::Key_Left, Qt::ShiftModifier | Qt::KeypadModifier, &TextArea::keySelectAP, TextArea::LeftFlag},        // key-select(left)
-	{Qt::Key_Right, Qt::ShiftModifier | Qt::KeypadModifier, &TextArea::keySelectAP, TextArea::RightFlag},      // key-select(right)
-#endif
-	{Qt::Key_Delete, Qt::ShiftModifier, &TextArea::cutClipboard, TextArea::NoneFlag},                        // cut-clipboard()
-	{Qt::Key_Insert, Qt::ControlModifier, &TextArea::copyClipboard, TextArea::NoneFlag},                     // copy-clipboard()
-	{Qt::Key_Insert, Qt::ShiftModifier, &TextArea::pasteClipboard, TextArea::NoneFlag},                      // paste-clipboard()
-	{Qt::Key_Insert, Qt::ControlModifier | Qt::ShiftModifier, &TextArea::copyPrimaryAP, TextArea::NoneFlag}, // copy-primary()
-	{Qt::Key_Home, Qt::ControlModifier, &TextArea::beginningOfFileAP, TextArea::NoneFlag},                   // beginning-of-file()
-	{Qt::Key_End, Qt::ControlModifier, &TextArea::endOfFileAP, TextArea::NoneFlag},                          // end-of-file()
-	{Qt::Key_Left, Qt::ControlModifier, &TextArea::backwardWordAP, TextArea::NoneFlag},                      // backward-word()
-	{Qt::Key_Right, Qt::ControlModifier, &TextArea::forwardWordAP, TextArea::NoneFlag},                      // forward-word()
-	{Qt::Key_Up, Qt::ControlModifier, &TextArea::backwardParagraphAP, TextArea::NoneFlag},                   // backward-paragraph()
-	{Qt::Key_Down, Qt::ControlModifier, &TextArea::forwardParagraphAP, TextArea::NoneFlag},                  // forward-paragraph()
-#if defined(Q_OS_MACOS)
-	{Qt::Key_Left, Qt::ControlModifier | Qt::KeypadModifier, &TextArea::backwardWordAP, TextArea::NoneFlag},     // backward-word()
-	{Qt::Key_Right, Qt::ControlModifier | Qt::KeypadModifier, &TextArea::forwardWordAP, TextArea::NoneFlag},     // forward-word()
-	{Qt::Key_Up, Qt::ControlModifier | Qt::KeypadModifier, &TextArea::backwardParagraphAP, TextArea::NoneFlag},  // backward-paragraph()
-	{Qt::Key_Down, Qt::ControlModifier | Qt::KeypadModifier, &TextArea::forwardParagraphAP, TextArea::NoneFlag}, // forward-paragraph()
-#endif
-};
+		// Keyboard zoom support
+		{QKeySequence(tr("Ctrl+=")), &TextArea::zoomInAP, TextArea::NoneFlag},  // zoom-in()
+		{QKeySequence(tr("Ctrl+-")), &TextArea::zoomOutAP, TextArea::NoneFlag}, // zoom-out()
 
+		{QKeySequence(tr("Ctrl+PgUp")), &TextArea::previousDocumentAP, TextArea::NoneFlag},                          // previous-document()
+		{QKeySequence(tr("Ctrl+PgDown")), &TextArea::nextDocumentAP, TextArea::NoneFlag},                            // next-document()
+		{QKeySequence(tr("Shift+Alt+PgUp")), &TextArea::previousPageAP, TextArea::ExtendFlag | TextArea::RectFlag},  // previous-page(extend, rect)
+		{QKeySequence(tr("Shift+Meta+PgUp")), &TextArea::previousPageAP, TextArea::ExtendFlag | TextArea::RectFlag}, // previous-page(extend, rect)
+		{QKeySequence(tr("Shift+PgUp")), &TextArea::previousPageAP, TextArea::ExtendFlag},                           // previous-page(extend)
+		{QKeySequence(tr("PgUp")), &TextArea::previousPageAP, TextArea::NoneFlag},                                   // previous-page()
+		{QKeySequence(tr("Shift+Alt+PgDown")), &TextArea::nextPageAP, TextArea::ExtendFlag | TextArea::RectFlag},    // next-page(extend, rect)
+		{QKeySequence(tr("Shift+Meta+PgDown")), &TextArea::nextPageAP, TextArea::ExtendFlag | TextArea::RectFlag},   // next-page(extend, rect)
+		{QKeySequence(tr("Shift+PgDown")), &TextArea::nextPageAP, TextArea::ExtendFlag},                             // next-page(extend)
+		{QKeySequence(tr("PgDown")), &TextArea::nextPageAP, TextArea::NoneFlag},                                     // next-page()
+		{QKeySequence(tr("Ctrl+Shift+Alt+PgUp")), &TextArea::pageLeftAP, TextArea::ExtendFlag | TextArea::RectFlag}, // page-left(extent, rect);
+		{QKeySequence(tr("Ctrl+Alt+Meta+PgUp")), &TextArea::pageLeftAP, TextArea::ExtendFlag | TextArea::RectFlag},  // page-left(extent, rect);
+		{QKeySequence(tr("Ctrl+Shift+PgUp")), &TextArea::pageLeftAP, TextArea::ExtendFlag},                          // page-left(extent);
+#if 0                                                                                                                // NOTE(eteran): no page left/right on most keyboards, so conflict here :-/
+		{QKeySequence(tr("Ctrl+PgUp")), &TextArea::pageLeftAP, TextArea::NoneFlag}, // page-left()
+		{QKeySequence(tr("Ctrl+PgDown")), &TextArea::pageRightAP, TextArea::NoneFlag}, // page-right()
+#endif
+		{QKeySequence(tr("Ctrl+Shift+Alt+PgDown")), &TextArea::pageRightAP, TextArea::ExtendFlag | TextArea::RectFlag},       // page-right(extent, rect);
+		{QKeySequence(tr("Ctrl+Alt+Meta+PgDown")), &TextArea::pageRightAP, TextArea::ExtendFlag | TextArea::RectFlag},        // page-right(extent, rect);
+		{QKeySequence(tr("Ctrl+Shift+PgDown")), &TextArea::pageRightAP, TextArea::ExtendFlag},                                // page-right(extent);
+		{QKeySequence(tr("Shift+Alt+Up")), &TextArea::processShiftUpAP, TextArea::RectFlag},                                  // process-shift-up(rect)
+		{QKeySequence(tr("Shift+Meta+Up")), &TextArea::processShiftUpAP, TextArea::RectFlag},                                 // process-shift-up(rect)
+		{QKeySequence(tr("Shift+Alt+Down")), &TextArea::processShiftDownAP, TextArea::RectFlag},                              // process-shift-down(rect)
+		{QKeySequence(tr("Shift+Meta+Down")), &TextArea::processShiftDownAP, TextArea::RectFlag},                             // process-shift-down(rect)
+		{QKeySequence(tr("Ctrl+Shift+Alt+Up")), &TextArea::backwardParagraphAP, TextArea::ExtendFlag | TextArea::RectFlag},   // backward-paragraph(extent, rect)
+		{QKeySequence(tr("Ctrl+Shift+Meta+Up")), &TextArea::backwardParagraphAP, TextArea::ExtendFlag | TextArea::RectFlag},  // backward-paragraph(extend, rect)
+		{QKeySequence(tr("Ctrl+Shift+Up")), &TextArea::backwardParagraphAP, TextArea::ExtendFlag},                            // backward-paragraph(extend)
+		{QKeySequence(tr("Ctrl+Shift+Alt+Down")), &TextArea::forwardParagraphAP, TextArea::ExtendFlag | TextArea::RectFlag},  // forward-paragraph(extent, rect)
+		{QKeySequence(tr("Ctrl+Shift+Meta+Down")), &TextArea::forwardParagraphAP, TextArea::ExtendFlag | TextArea::RectFlag}, // forward-paragraph(extend, rect)
+		{QKeySequence(tr("Ctrl+Shift+Down")), &TextArea::forwardParagraphAP, TextArea::ExtendFlag},                           // forward-paragraph(extend)
+		{QKeySequence(tr("Ctrl+Shift+Alt+Right")), &TextArea::forwardWordAP, TextArea::ExtendFlag | TextArea::RectFlag},      // forward-word(extend, rect)
+		{QKeySequence(tr("Ctrl+Shift+Meta+Right")), &TextArea::forwardWordAP, TextArea::ExtendFlag | TextArea::RectFlag},     // forward-word(extend, rect)
+		{QKeySequence(tr("Shift+Alt+Right")), &TextArea::keySelectAP, TextArea::RightFlag | TextArea::RectFlag},              // key-select(right, rect)
+		{QKeySequence(tr("Shift+Meta+Right")), &TextArea::keySelectAP, TextArea::RightFlag | TextArea::RectFlag},             // key-select(right, rect)
+		{QKeySequence(tr("Ctrl+Shift+Right")), &TextArea::forwardWordAP, TextArea::ExtendFlag},                               // forward-word(extend)
+		{QKeySequence(tr("Ctrl+Shift+Alt+Left")), &TextArea::backwardWordAP, TextArea::ExtendFlag | TextArea::RectFlag},      // backward-word(extend, rect)
+		{QKeySequence(tr("Ctrl+Shift+Meta+Left")), &TextArea::backwardWordAP, TextArea::ExtendFlag | TextArea::RectFlag},     // backward-word(extend, rect)
+		{QKeySequence(tr("Shift+Alt+Left")), &TextArea::keySelectAP, TextArea::LeftFlag | TextArea::RectFlag},                // key-select(left, rect)
+		{QKeySequence(tr("Shift+Meta+Left")), &TextArea::keySelectAP, TextArea::LeftFlag | TextArea::RectFlag},               // key-select(left, rect)
+		{QKeySequence(tr("Ctrl+Shift+Left")), &TextArea::backwardWordAP, TextArea::ExtendFlag},                               // backward-word(extend)
+		{QKeySequence(tr("Shift+Alt+End")), &TextArea::endOfLine, TextArea::ExtendFlag | TextArea::RectFlag},                 // end-of-line(extend, rect)
+		{QKeySequence(tr("Shift+Meta+End")), &TextArea::endOfLine, TextArea::ExtendFlag | TextArea::RectFlag},                // end-of-line(extend, rect)
+		{QKeySequence(tr("Shift+End")), &TextArea::endOfLine, TextArea::ExtendFlag},                                          // end-of-line(extend)
+		{QKeySequence(tr("Ctrl+Shift+Alt+End")), &TextArea::endOfFileAP, TextArea::ExtendFlag | TextArea::RectFlag},          // end-of-file(extend, rect)
+		{QKeySequence(tr("Ctrl+Shift+Meta+End")), &TextArea::endOfFileAP, TextArea::ExtendFlag | TextArea::RectFlag},         // end-of-file(extend, rect)
+		{QKeySequence(tr("Ctrl+Shift+End")), &TextArea::endOfFileAP, TextArea::ExtendFlag},                                   // end-of-file(extend)
+		{QKeySequence(tr("Shift+Alt+Home")), &TextArea::beginningOfLine, TextArea::ExtendFlag | TextArea::RectFlag},          // beginning-of-line(extend, rect)
+		{QKeySequence(tr("Shift+Meta+Home")), &TextArea::beginningOfLine, TextArea::ExtendFlag | TextArea::RectFlag},         // beginning-of-line(extend, rect)
+		{QKeySequence(tr("Shift+Home")), &TextArea::beginningOfLine, TextArea::ExtendFlag},                                   // beginning-of-line(extend)
+		{QKeySequence(tr("Ctrl+Shift+Alt+Home")), &TextArea::beginningOfFileAP, TextArea::ExtendFlag | TextArea::RectFlag},   // beginning-of-file(extend, rect)
+		{QKeySequence(tr("Ctrl+Shift+Meta+Home")), &TextArea::beginningOfFileAP, TextArea::ExtendFlag | TextArea::RectFlag},  // beginning-of-file(extend, rect)
+		{QKeySequence(tr("Ctrl+Shift+Home")), &TextArea::beginningOfFileAP, TextArea::ExtendFlag},                            // beginning-of-file(extend)
+		{QKeySequence(tr("Ctrl+Shift+Alt+Ins")), &TextArea::copyPrimaryAP, TextArea::RectFlag},                               // copy-primary(rect)
+		{QKeySequence(tr("Ctrl+Shift+Meta+Ins")), &TextArea::copyPrimaryAP, TextArea::RectFlag},                              // copy-primary(rect)
+		{QKeySequence(tr("Ctrl+Shift+Alt+Del")), &TextArea::cutPrimaryAP, TextArea::RectFlag},                                // cut-primary(rect)
+		{QKeySequence(tr("Ctrl+Shift+Meta+Del")), &TextArea::cutPrimaryAP, TextArea::RectFlag},                               // cut-primary(rect)
+		{QKeySequence(tr("Ctrl+Shift+Space")), &TextArea::keySelectAP, TextArea::NoneFlag},                                   // key-select()
+		{QKeySequence(tr("Ctrl+Shift+Alt+Space")), &TextArea::keySelectAP, TextArea::RectFlag},                               // key-select(rect)
+		{QKeySequence(tr("Ctrl+Shift+Meta+Space")), &TextArea::keySelectAP, TextArea::RectFlag},                              // key-select(rect)
+		{QKeySequence(tr("Ctrl+Shift+Del")), &TextArea::cutPrimaryAP, TextArea::NoneFlag},                                    // cut-primary()
+		{QKeySequence(tr("Ctrl+Del")), &TextArea::deleteToEndOfLineAP, TextArea::NoneFlag},                                   // delete-to-end-of-line()
+		{QKeySequence(tr("Ctrl+U")), &TextArea::deleteToStartOfLineAP, TextArea::NoneFlag},                                   // delete-to-start-of-line()
+		{QKeySequence(tr("Ctrl+/")), &TextArea::selectAllAP, TextArea::NoneFlag},                                             // select-all()
+		{QKeySequence(tr("Ctrl+\\")), &TextArea::deselectAllAP, TextArea::NoneFlag},                                          // deselect-all()
+		{QKeySequence(tr("Tab")), &TextArea::processTabAP, TextArea::NoneFlag},                                               // process-tab()
+		{QKeySequence(tr("Right")), &TextArea::forwardCharacter, TextArea::NoneFlag},                                         // forward-character()
+		{QKeySequence(tr("Left")), &TextArea::backwardCharacter, TextArea::NoneFlag},                                         // backward-character()
+		{QKeySequence(tr("Up")), &TextArea::processUp, TextArea::NoneFlag},                                                   // process-up()
+		{QKeySequence(tr("Down")), &TextArea::processDown, TextArea::NoneFlag},                                               // process-down()
+		{QKeySequence(tr("Return")), &TextArea::newline, TextArea::NoneFlag},                                                 // newline()
+		{QKeySequence(tr("Enter")), &TextArea::newline, TextArea::NoneFlag},                                                  // newline()
+		{QKeySequence(tr("Backspace")), &TextArea::deletePreviousCharacter, TextArea::NoneFlag},                              // delete-previous-character()
+		{QKeySequence(tr("Shift+Backspace")), &TextArea::deletePreviousCharacter, TextArea::NoneFlag},                        // delete-previous-character()
+		{QKeySequence(tr("Ctrl+Shift+Backspace")), &TextArea::deletePreviousWord, TextArea::NoneFlag},                        // delete-previous-word()
+		{QKeySequence(tr("Esc")), &TextArea::processCancel, TextArea::NoneFlag},                                              // process-cancel()
+		{QKeySequence(tr("Ctrl+Return")), &TextArea::newlineAndIndentAP, TextArea::NoneFlag},                                 // newline-and-indent()
+		{QKeySequence(tr("Ctrl+Enter")), &TextArea::newlineAndIndentAP, TextArea::NoneFlag},                                  // newline-and-indent()
+		{QKeySequence(tr("Shift+Return")), &TextArea::newlineNoIndentAP, TextArea::NoneFlag},                                 // newline-no-indent()
+		{QKeySequence(tr("Shift+Enter")), &TextArea::newlineNoIndentAP, TextArea::NoneFlag},                                  // newline-no-indent()
+		{QKeySequence(tr("Home")), &TextArea::beginningOfLine, TextArea::NoneFlag},                                           // process-home()
+		{QKeySequence(tr("Ctrl+Backspace")), &TextArea::deletePreviousWord, TextArea::NoneFlag},                              // delete-previous-word()
+		{QKeySequence(tr("End")), &TextArea::endOfLine, TextArea::NoneFlag},                                                  // end-of-line()
+		{QKeySequence(tr("Del")), &TextArea::deleteNextCharacter, TextArea::NoneFlag},                                        // delete-next-character()
+		{QKeySequence(tr("Ins")), &TextArea::toggleOverstrike, TextArea::NoneFlag},                                           // toggle-overstrike()
+		{QKeySequence(tr("Shift+Up")), &TextArea::processShiftUpAP, TextArea::NoneFlag},                                      // process-shift-up()
+		{QKeySequence(tr("Shift+Down")), &TextArea::processShiftDownAP, TextArea::NoneFlag},                                  // process-shift-down()
+		{QKeySequence(tr("Shift+Left")), &TextArea::keySelectAP, TextArea::LeftFlag},                                         // key-select(left)
+		{QKeySequence(tr("Shift+Right")), &TextArea::keySelectAP, TextArea::RightFlag},                                       // key-select(right)
+		{QKeySequence(tr("Shift+Del")), &TextArea::cutClipboard, TextArea::NoneFlag},                                         // cut-clipboard()
+		{QKeySequence(tr("Ctrl+Ins")), &TextArea::copyClipboard, TextArea::NoneFlag},                                         // copy-clipboard()
+		{QKeySequence(tr("Shift+Ins")), &TextArea::pasteClipboard, TextArea::NoneFlag},                                       // paste-clipboard()
+		{QKeySequence(tr("Ctrl+Shift+Ins")), &TextArea::copyPrimaryAP, TextArea::NoneFlag},                                   // copy-primary()
+		{QKeySequence(tr("Ctrl+Home")), &TextArea::beginningOfFileAP, TextArea::NoneFlag},                                    // beginning-of-file()
+		{QKeySequence(tr("Ctrl+End")), &TextArea::endOfFileAP, TextArea::NoneFlag},                                           // end-of-file()
+		{QKeySequence(tr("Ctrl+Left")), &TextArea::backwardWordAP, TextArea::NoneFlag},                                       // backward-word()
+		{QKeySequence(tr("Ctrl+Right")), &TextArea::forwardWordAP, TextArea::NoneFlag},                                       // forward-word()
+		{QKeySequence(tr("Ctrl+Up")), &TextArea::backwardParagraphAP, TextArea::NoneFlag},                                    // backward-paragraph()
+		{QKeySequence(tr("Ctrl+Down")), &TextArea::forwardParagraphAP, TextArea::NoneFlag},                                   // forward-paragraph()
+	};
+
+	return handlers;
+}
+
+QString InputCommand(const InputHandler &input) {
+	using Handler = InputHandler::handler_type;
+	struct Name {
+		Handler handler;
+		const char *name;
+	};
+	static const Name names[] = {
+		{&TextArea::zoomInAP, "zoom_in"},
+		{&TextArea::zoomOutAP, "zoom_out"},
+		{&TextArea::previousDocumentAP, "previous_document"},
+		{&TextArea::nextDocumentAP, "next_document"},
+		{&TextArea::previousPageAP, "previous_page"},
+		{&TextArea::nextPageAP, "next_page"},
+		{&TextArea::pageLeftAP, "page_left"},
+		{&TextArea::pageRightAP, "page_right"},
+		{&TextArea::processShiftUpAP, "process_shift_up"},
+		{&TextArea::processShiftDownAP, "process_shift_down"},
+		{&TextArea::backwardParagraphAP, "backward_paragraph"},
+		{&TextArea::forwardParagraphAP, "forward_paragraph"},
+		{&TextArea::backwardWordAP, "backward_word"},
+		{&TextArea::forwardWordAP, "forward_word"},
+		{&TextArea::keySelectAP, "key_select"},
+		{&TextArea::endOfLine, "end_of_line"},
+		{&TextArea::endOfFileAP, "end_of_file"},
+		{&TextArea::beginningOfLine, "beginning_of_line"},
+		{&TextArea::beginningOfFileAP, "beginning_of_file"},
+		{&TextArea::copyPrimaryAP, "copy_primary"},
+		{&TextArea::cutPrimaryAP, "cut_primary"},
+		{&TextArea::deleteToEndOfLineAP, "delete_to_end_of_line"},
+		{&TextArea::deleteToStartOfLineAP, "delete_to_start_of_line"},
+		{&TextArea::selectAllAP, "select_all"},
+		{&TextArea::deselectAllAP, "deselect_all"},
+		{&TextArea::processTabAP, "process_tab"},
+		{&TextArea::forwardCharacter, "forward_character"},
+		{&TextArea::backwardCharacter, "backward_character"},
+		{&TextArea::processUp, "process_up"},
+		{&TextArea::processDown, "process_down"},
+		{&TextArea::newline, "newline"},
+		{&TextArea::deletePreviousCharacter, "delete_previous_character"},
+		{&TextArea::deletePreviousWord, "delete_previous_word"},
+		{&TextArea::processCancel, "process_cancel"},
+		{&TextArea::newlineAndIndentAP, "newline_and_indent"},
+		{&TextArea::newlineNoIndentAP, "newline_no_indent"},
+		{&TextArea::deleteNextCharacter, "delete_next_character"},
+		{&TextArea::toggleOverstrike, "toggle_overstrike"},
+		{&TextArea::cutClipboard, "cut_clipboard"},
+		{&TextArea::copyClipboard, "copy_clipboard"},
+		{&TextArea::pasteClipboard, "paste_clipboard"},
+	};
+	const auto it = std::find_if(std::begin(names), std::end(names), [&input](const Name &name) {
+		return name.handler == input.handler;
+	});
+	if (it == std::end(names)) {
+		qFatal("NEdit: unnamed TextArea shortcut handler");
+	}
+	QString name = QString::fromLatin1(it->name);
+	if (input.flags & TextArea::LeftFlag) {
+		name += QStringLiteral("_left");
+	}
+	if (input.flags & TextArea::RightFlag) {
+		name += QStringLiteral("_right");
+	}
+	if (input.flags & TextArea::ExtendFlag) {
+		name += QStringLiteral("_extend");
+	}
+	if (input.flags & TextArea::RectFlag) {
+		name += QStringLiteral("_rect");
+	}
+	return name;
+}
+
+std::vector<InputHandler> &ActiveInputHandlers() {
+	static std::vector<InputHandler> handlers = InputHandlers();
+	return handlers;
+}
+
+/**
+ * @brief Convert a key event into a key sequence. The keypad modifier is ignored
+ * (macOS reports it for arrow keys), as it is not part of a `QKeySequence`.
+ *
+ * @param e The key event to convert.
+ * @return The key sequence corresponding to the event.
+ */
+QKeySequence KeySequenceFromEvent(const QKeyEvent *e) {
+	const Qt::KeyboardModifiers modifiers = e->modifiers() & (Qt::ShiftModifier | Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+	return QKeySequence(QKeyCombination(modifiers, static_cast<Qt::Key>(e->key())));
+#else
+	return QKeySequence(e->key() | static_cast<int>(modifiers));
+#endif
+}
+
+}
+
+QVector<ShortcutConfig::Definition> Shortcuts::TextAreaDefinitions(quint64 scope) {
+	QMap<QString, QList<QKeySequence>> defaults;
+	for (const InputHandler &handler : InputHandlers()) {
+		defaults[InputCommand(handler)].append(handler.sequence);
+	}
+	QVector<ShortcutConfig::Definition> definitions;
+	for (auto it = defaults.cbegin(); it != defaults.cend(); ++it) {
+		definitions.append({QStringLiteral("text_area"), it.key(), QStringLiteral("normal"), it.value(), scope, 1});
+	}
+	return definitions;
+}
+
+void Shortcuts::ApplyTextAreaBindings(const ShortcutConfig &config) {
+	std::vector<InputHandler> handlers;
+	QSet<QString> seen;
+	for (const InputHandler &handler : InputHandlers()) {
+		const QString command = InputCommand(handler);
+		if (seen.contains(command)) {
+			continue;
+		}
+		seen.insert(command);
+		const QList<QKeySequence> sequences = config.bindings(QStringLiteral("text_area"), command);
+		for (const QKeySequence &sequence : sequences) {
+			handlers.push_back({sequence, handler.handler, handler.flags});
+		}
+	}
+	ActiveInputHandlers() = std::move(handlers);
 }
 
 /**
@@ -1171,11 +1271,14 @@ void TextArea::keyPressEvent(QKeyEvent *event) {
 		return;
 	}
 
-	auto it = std::find_if(std::begin(InputHandlers), std::end(InputHandlers), [event](const InputHandler &handler) {
-		return handler.key == event->key() && handler.modifiers == event->modifiers();
+	const std::vector<InputHandler> &handlers = ActiveInputHandlers();
+	const QKeySequence sequence               = KeySequenceFromEvent(event);
+
+	auto it = std::find_if(handlers.begin(), handlers.end(), [&sequence](const InputHandler &handler) {
+		return handler.sequence == sequence;
 	});
 
-	if (it != std::end(InputHandlers)) {
+	if (it != handlers.end()) {
 		if (it->handler) {
 			(this->*(it->handler))(it->flags);
 		} else {
@@ -1184,37 +1287,19 @@ void TextArea::keyPressEvent(QKeyEvent *event) {
 		return;
 	}
 
-	// NOTE(eteran): these were added because Qt handles disabled shortcuts differently from Motif
-	// In Motif, they are apparently still caught, but just do nothing, in Qt, it acts like
-	// they don't exist, so they get sent to widgets lower in the chain (such as this one)
-	// resulting in the surprising ability to type in some funny characters
-
-	// The following characters work with ALT in nedit : vjouyq1234567890
-	// The following characters work with CTRL in nedit: b34578
-	if (event->modifiers() == Qt::ControlModifier) {
-		switch (event->key()) {
-		case Qt::Key_W:
-		case Qt::Key_Z:
-		case Qt::Key_C:
-		case Qt::Key_B:
-		case Qt::Key_X:
-		case Qt::Key_D:
-		case Qt::Key_R:
-		case Qt::Key_Apostrophe:
-		case Qt::Key_Period:
-			QApplication::beep();
-			return;
+	// Qt passes disabled action shortcuts to the focused widget.
+	if (Shortcuts::IsActionShortcut(sequence)) {
+		for (const QAction *action : window()->findChildren<QAction *>()) {
+			if (!action->isEnabled() && action->shortcuts().contains(sequence)) {
+				QApplication::beep();
+				return;
+			}
 		}
 	}
-
-	// See above note...
-	if (event->modifiers() == (Qt::ShiftModifier | Qt::ControlModifier)) {
-		switch (event->key()) {
-		case Qt::Key_Z:
-		case Qt::Key_X:
-			QApplication::beep();
-			return;
-		}
+	if ((event->modifiers() == Qt::ControlModifier && event->key() == Qt::Key_B) ||
+		(event->modifiers() == (Qt::ShiftModifier | Qt::ControlModifier) && event->key() == Qt::Key_X)) {
+		QApplication::beep();
+		return;
 	}
 	// if the user prefers, we can hide the pointer during typing
 	if (hidePointer_) {

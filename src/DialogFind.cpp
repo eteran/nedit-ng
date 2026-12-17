@@ -62,13 +62,13 @@ bool DialogFind::eventFilter(QObject *obj, QEvent *ev) {
 		auto event = static_cast<QKeyEvent *>(ev);
 		int index  = window_->fHistIndex_;
 
-		// only process up and down arrow keys
-		if (event->key() != Qt::Key_Up && event->key() != Qt::Key_Down) {
+		const bool previous = event->key() == Qt::Key_Up;
+		const bool next = event->key() == Qt::Key_Down;
+		if (!previous && !next) {
 			return false;
 		}
 
-		// increment or decrement the index depending on which arrow was pressed
-		index += (event->key() == Qt::Key_Up) ? 1 : -1;
+		index += previous ? 1 : -1;
 
 		// if the index is out of range, beep and return
 		if (index != 0 && Search::HistoryIndex(index) == -1) {

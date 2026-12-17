@@ -30,6 +30,7 @@
 #include "Regex.h"
 #include "Search.h"
 #include "Settings.h"
+#include "Shortcuts.h"
 #include "Shift.h"
 #include "SignalBlocker.h"
 #include "SmartIndent.h"
@@ -266,6 +267,7 @@ MainWindow::MainWindow(QWidget *parent, Qt::WindowFlags flags)
 	windowId_ = next_window_id++;
 
 	ui.setupUi(this);
+	Shortcuts::Initialize(findChildren<QAction *>(), this);
 	connectSlots();
 
 	connect(qApp, &QApplication::focusChanged, this, &MainWindow::focusChanged);
@@ -774,39 +776,110 @@ void MainWindow::setupMenuDefaults() {
  */
 void MainWindow::setupMenuStrings() {
 
-	ui.action_Shift_Left->setText(tr("Shift &Left\t[Shift] Ctrl+9"));
-	ui.action_Shift_Right->setText(tr("Shift Ri&ght\t[Shift] Ctrl+0"));
-	ui.action_Find->setText(tr("&Find...\t[Shift] Ctrl+F"));
-	ui.action_Find_Again->setText(tr("F&ind Again\t[Shift] Ctrl+G"));
-	ui.action_Find_Selection->setText(tr("Find &Selection\t[Shift] Ctrl+H"));
-	ui.action_Find_Incremental->setText(tr("Fi&nd Incremental\t[Shift] Ctrl+I"));
-	ui.action_Replace->setText(tr("&Replace...\t[Shift] Ctrl+R"));
-	ui.action_Replace_Find_Again->setText(tr("Replace Find &Again\t[Shift] Ctrl+T"));
-	ui.action_Replace_Again->setText(tr("Re&place Again\t[Shift] Alt+T"));
-	ui.action_Mark->setText(tr("Mar&k\tAlt+M a-z"));
-	ui.action_Goto_Mark->setText(tr("G&oto Mark\t[Shift] Alt+G a-z"));
-	ui.action_Goto_Matching->setText(tr("Goto &Matching (..)\t[Shift] Ctrl+M"));
-
-	CreateShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_9), this, [this]() { action_Shift_Left_Tabs(); });
-	CreateShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_0), this, [this]() { action_Shift_Right_Tabs(); });
-	CreateShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_F), this, [this]() { action_Shift_Find(); });
-	CreateShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_G), this, [this]() { action_Shift_Find_Again(); });
-	CreateShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_H), this, [this]() { action_Shift_Find_Selection(); });
-	CreateShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_I), this, [this]() { action_Shift_Find_Incremental(); });
-	CreateShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_R), this, [this]() { action_Shift_Replace(); });
-	CreateShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_M), this, [this]() { action_Shift_Goto_Matching(); });
-	CreateShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Y), this, [this]() { action_Shift_Open_Selected(); });
-
-	// This is an annoying solution... we can probably do better...
-	for (int key = Qt::Key_A; key <= Qt::Key_Z; ++key) {
-		CreateShortcut(QKeySequence(Qt::ALT | Qt::Key_M, key), this, [this]() { action_Mark_Shortcut(); });
-		CreateShortcut(QKeySequence(Qt::ALT | Qt::Key_G, key), this, [this]() { action_Goto_Mark_Shortcut(); });
-		CreateShortcut(QKeySequence(Qt::SHIFT | Qt::ALT | Qt::Key_G, key), this, [this]() { action_Shift_Goto_Mark_Shortcut(); });
+	const QString context = QStringLiteral("main_window");
+	for (QAction *action : findChildren<QAction *>()) {
+		const QString id = Shortcuts::ActionId(action);
+		if (!id.isEmpty() && id != QLatin1String("mark") && id != QLatin1String("goto_mark")) {
+			action->setShortcuts(Shortcuts::Bindings(context, id));
+		}
 	}
 
-	CreateShortcut(QKeySequence(Qt::CTRL | Qt::Key_PageDown), this, [this]() { action_Next_Document(); });
-	CreateShortcut(QKeySequence(Qt::CTRL | Qt::Key_PageUp), this, [this]() { action_Prev_Document(); });
-	CreateShortcut(QKeySequence(Qt::ALT | Qt::Key_Home), this, [this]() { action_Last_Document(); });
+	const auto addShortcuts = [this, &context](const QString &id, const QString &variant, auto func) {
+		const QList<QKeySequence> sequences = Shortcuts::Bindings(context, id, variant);
+		for (const QKeySequence &sequence : sequences) {
+			CreateShortcut(sequence, this, func);
+		}
+	};
+	const auto inverse = QStringLiteral("inverse");
+	const auto addInverse = [&addShortcuts, &inverse](QAction *action, auto func) {
+		addShortcuts(Shortcuts::ActionId(action), inverse, [action, func]() {
+			if (!action->isEnabled()) {
+				QApplication::beep();
+				return;
+			}
+			func();
+		});
+	};
+	addInverse(ui.action_Shift_Left, [this]() { action_Shift_Left_Tabs(); });
+	addInverse(ui.action_Shift_Right, [this]() { action_Shift_Right_Tabs(); });
+	addInverse(ui.action_Find, [this]() { action_Shift_Find(); });
+	addInverse(ui.action_Find_Again, [this]() { action_Shift_Find_Again(); });
+	addInverse(ui.action_Find_Selection, [this]() { action_Shift_Find_Selection(); });
+	addInverse(ui.action_Find_Incremental, [this]() { action_Shift_Find_Incremental(); });
+	addInverse(ui.action_Replace, [this]() { action_Shift_Replace(); });
+	addInverse(ui.action_Replace_Find_Again, [this]() {
+		if (DocumentWidget *document = currentDocument()) {
+			action_Shift_Replace_Find_Again(document);
+		}
+	});
+	addInverse(ui.action_Replace_Again, [this]() { action_Shift_Replace_Again(); });
+	addInverse(ui.action_Goto_Matching, [this]() { action_Shift_Goto_Matching(); });
+	addInverse(ui.action_Open_Selected, [this]() { action_Shift_Open_Selected(); });
+
+	const auto addMarkShortcuts = [this, &context](const QString &id, const QString &variant, auto func) {
+		for (const QKeySequence &prefix : Shortcuts::Bindings(context, id, variant)) {
+			for (int key = Qt::Key_A; key <= Qt::Key_Z; ++key) {
+				const QString text = prefix.toString(QKeySequence::PortableText) + QStringLiteral(", ") + QChar(key);
+				CreateShortcut(QKeySequence::fromString(text, QKeySequence::PortableText), this, func);
+			}
+		}
+	};
+	addMarkShortcuts(QStringLiteral("mark"), QStringLiteral("normal"), [this]() { action_Mark_Shortcut(); });
+	addMarkShortcuts(QStringLiteral("goto_mark"), QStringLiteral("normal"), [this]() { action_Goto_Mark_Shortcut(); });
+	addMarkShortcuts(QStringLiteral("goto_mark"), inverse, [this]() { action_Shift_Goto_Mark_Shortcut(); });
+
+	addShortcuts(QStringLiteral("next_document"), QStringLiteral("normal"), [this]() { action_Next_Document(); });
+	addShortcuts(QStringLiteral("previous_document"), QStringLiteral("normal"), [this]() { action_Prev_Document(); });
+	addShortcuts(QStringLiteral("last_document"), QStringLiteral("normal"), [this]() { action_Last_Document(); });
+
+	const auto display = [](const QList<QKeySequence> &sequences) {
+		QStringList text;
+		for (const QKeySequence &sequence : sequences) {
+			text.append(sequence.toString(QKeySequence::NativeText));
+		}
+		return text.join(QStringLiteral(" / "));
+	};
+	const auto setVariantText = [this, &context, &display](QAction *action, bool mark) {
+		const QString id = Shortcuts::ActionId(action);
+		const QList<QKeySequence> normal = Shortcuts::Bindings(context, id);
+		const QList<QKeySequence> shifted = Shortcuts::Bindings(context, id, QStringLiteral("inverse"));
+		QString label = display(normal);
+		bool shiftPair = false;
+		if (normal.size() == 1 && shifted.size() == 1 && normal.front().count() == 1 && shifted.front().count() == 1) {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+			const QKeyCombination key = normal.front()[0];
+			const QKeySequence withShift(QKeyCombination(key.keyboardModifiers() | Qt::ShiftModifier, key.key()));
+#else
+			const QKeySequence withShift(normal.front()[0] | Qt::SHIFT);
+#endif
+			shiftPair = withShift == shifted.front() && withShift != normal.front();
+		}
+		if (shiftPair) {
+			label = tr("[Shift] %1").arg(label);
+		} else if (!shifted.isEmpty()) {
+			const QString variant = tr("Shift variant: %1").arg(display(shifted));
+			label = label.isEmpty() ? variant : label + QStringLiteral(" / ") + variant;
+		}
+		if (mark && !label.isEmpty()) {
+			label += QStringLiteral(" a-z");
+		}
+		action->setText(action->text().section(QLatin1Char('\t'), 0, 0) +
+						(label.isEmpty() ? QString() : QLatin1Char('\t') + label));
+	};
+	setVariantText(ui.action_Shift_Left, false);
+	setVariantText(ui.action_Shift_Right, false);
+	setVariantText(ui.action_Find, false);
+	setVariantText(ui.action_Find_Again, false);
+	setVariantText(ui.action_Find_Selection, false);
+	setVariantText(ui.action_Find_Incremental, false);
+	setVariantText(ui.action_Replace, false);
+	setVariantText(ui.action_Replace_Find_Again, false);
+	setVariantText(ui.action_Replace_Again, false);
+	setVariantText(ui.action_Goto_Matching, false);
+	setVariantText(ui.action_Open_Selected, false);
+	setVariantText(ui.action_Goto_Mark, true);
+	const QString marks = display(Shortcuts::Bindings(context, QStringLiteral("mark")));
+	ui.action_Mark->setText(ui.action_Mark->text() + (marks.isEmpty() ? QString() : QLatin1Char('\t') + marks + QStringLiteral(" a-z")));
 }
 
 /**
@@ -6182,21 +6255,22 @@ bool MainWindow::eventFilter(QObject *object, QEvent *ev) {
 
 		auto event = static_cast<QKeyEvent *>(ev);
 
-		// only process up and down arrow keys
-		if (event->key() != Qt::Key_Up && event->key() != Qt::Key_Down && event->key() != Qt::Key_Escape) {
+		const bool previous = event->key() == Qt::Key_Up;
+		const bool next = event->key() == Qt::Key_Down;
+		const bool cancel = event->key() == Qt::Key_Escape;
+		if (!previous && !next && !cancel) {
 			return false;
 		}
 
 		int index = iSearchHistIndex_;
 
 		// allow escape key to cancel search
-		if (event->key() == Qt::Key_Escape) {
+		if (cancel) {
 			endISearch();
 			return true;
 		}
 
-		// increment or decrement the index depending on which arrow was pressed
-		index += (event->key() == Qt::Key_Up) ? 1 : -1;
+		index += previous ? 1 : -1;
 
 		// if the index is out of range, beep and return
 		if (index != 0 && Search::HistoryIndex(index) == -1) {

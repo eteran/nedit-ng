@@ -14,7 +14,7 @@ public:
 	~DialogFilter() override = default;
 
 protected:
-	void keyPressEvent(QKeyEvent *event) override;
+	bool eventFilter(QObject *object, QEvent *event) override;
 	void showEvent(QShowEvent *event) override;
 
 public:
