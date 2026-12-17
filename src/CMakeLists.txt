@@ -300,7 +300,7 @@ find_package(Qt${QT_VERSION_MAJOR} QUIET COMPONENTS Test)
 if(TARGET Qt${QT_VERSION_MAJOR}::Test)
 	add_executable(shortcut-integration-test
 		test/ShortcutIntegrationTest.cpp
-		"$<FILTER:$<TARGET_OBJECTS:nedit-ng>,EXCLUDE,[/\\\\]nedit\\.cpp\\.(o|obj)$>"
+		"$<FILTER:$<TARGET_OBJECTS:nedit-ng>,EXCLUDE,[/\\\\]nedit(\\.cpp)?\\.(o|obj)$>"
 	)
 	add_dependencies(shortcut-integration-test nedit-ng)
 	target_include_directories(shortcut-integration-test PRIVATE
